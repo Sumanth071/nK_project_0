@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from app.ai.toxicity import ToxicityEngine, preprocess_text
 from app.config import get_settings
@@ -7,14 +7,15 @@ from app.models.schemas import ExplanationResult, IndicatorType, TokenAttributio
 
 logger = logging.getLogger(__name__)
 
-# Align our schema category to Detoxify class index order
-DETOXIFY_CLASS_INDEX_MAP: Dict[str, int] = {
+# Fallback index order for Detoxify 'original' if class_names is not exposed
+DEFAULT_CLASS_INDEX_MAP: Dict[str, int] = {
     "toxicity": 0,
     "severe_toxicity": 1,
     "obscene": 2,
     "threat": 3,
     "insult": 4,
     "identity_hate": 5,
+    "identity_attack": 5,
 }
 
 
@@ -26,8 +27,21 @@ def _classify_indicator(score: float) -> IndicatorType:
     return "safe"
 
 
+def _resolve_target_index(engine: ToxicityEngine, target_category: str) -> int:
+    """Resolve logit index dynamically from the loaded Detoxify checkpoint class_names."""
+    class_names = getattr(engine.detoxify_model, "class_names", None)
+    if isinstance(class_names, (list, tuple)) and class_names:
+        lookup_keys = [target_category]
+        if target_category == "identity_hate":
+            lookup_keys.append("identity_attack")
+        for key in lookup_keys:
+            if key in class_names:
+                return class_names.index(key)
+    return DEFAULT_CLASS_INDEX_MAP.get(target_category, 0)
+
+
 class ToxicityExplainer:
-    """Computes genuine token/word-level attribution using Captum LayerIntegratedGradients."""
+    """Computes genuine token/word-level attribution using Captum LayerIntegratedGradients, SHAP, and LOO fallback."""
 
     def explain(
         self,
@@ -52,6 +66,13 @@ class ToxicityExplainer:
             )
 
         cleaned = preprocess_text(text)
+        if not cleaned:
+            return ExplanationResult(
+                available=False,
+                method=settings.EXPLAINABILITY_METHOD,
+                reason="Input text is empty after whitespace normalization.",
+            )
+
         hf_model = getattr(engine.detoxify_model, "model", None)
         tokenizer = getattr(engine.detoxify_model, "tokenizer", None)
 
@@ -65,17 +86,22 @@ class ToxicityExplainer:
         try:
             if settings.EXPLAINABILITY_METHOD.lower() == "shap":
                 return self._explain_with_shap(engine, cleaned, target_category, scores)
-            return self._explain_with_captum(hf_model, tokenizer, engine.device, cleaned, target_category, scores)
+            return self._explain_with_captum(engine, hf_model, tokenizer, engine.device, cleaned, target_category, scores)
         except Exception as exc:
-            logger.warning("Explainability computation failed: %s", exc)
-            return ExplanationResult(
-                available=False,
-                method=settings.EXPLAINABILITY_METHOD,
-                reason=f"Explainability computation unavailable: {exc}",
-            )
+            logger.warning("Primary explainability failed (%s); attempting perturbation fallback.", exc)
+            try:
+                return self._explain_with_perturbation(engine, cleaned, target_category, scores)
+            except Exception as fallback_exc:
+                logger.warning("Perturbation fallback failed: %s", fallback_exc)
+                return ExplanationResult(
+                    available=False,
+                    method=settings.EXPLAINABILITY_METHOD,
+                    reason=f"Explainability computation unavailable: {exc}",
+                )
 
     def _explain_with_captum(
         self,
+        engine: ToxicityEngine,
         hf_model,
         tokenizer,
         device: str,
@@ -86,7 +112,7 @@ class ToxicityExplainer:
         import torch
         from captum.attr import LayerIntegratedGradients
 
-        target_idx = DETOXIFY_CLASS_INDEX_MAP.get(target_category, 0)
+        target_idx = _resolve_target_index(engine, target_category)
         encoded = tokenizer(
             text,
             return_tensors="pt",
@@ -123,10 +149,69 @@ class ToxicityExplainer:
             token_scores = [token_scores]
 
         raw_tokens = tokenizer.convert_ids_to_tokens(input_ids.squeeze(0).tolist())
-        special_tokens = set(getattr(tokenizer, "all_special_tokens", []) or [])
-        word_spans = self._merge_subword_tokens(raw_tokens, token_scores, special_tokens)
+        unk_token = getattr(tokenizer, "unk_token", "[UNK]")
+        # Exclude [UNK] from boundary special tokens so Indic scripts, symbols, and emojis are not silently dropped
+        boundary_specials = {
+            tok
+            for tok in (getattr(tokenizer, "all_special_tokens", []) or [])
+            if tok != unk_token
+        }
+
+        has_unk = any(tok == unk_token for tok in raw_tokens)
+        if has_unk:
+            # Use batched perturbation over actual original words so non-Latin/emoji words keep their real text
+            return self._explain_with_perturbation(engine, text, target_category, scores)
+
+        word_spans = self._merge_subword_tokens(raw_tokens, token_scores, boundary_specials)
+        if not word_spans:
+            return self._explain_with_perturbation(engine, text, target_category, scores)
+
         return self._build_result(
             method="captum-layer-integrated-gradients",
+            target_category=target_category,
+            scores=scores,
+            word_spans=word_spans,
+        )
+
+    def _explain_with_perturbation(
+        self,
+        engine: ToxicityEngine,
+        text: str,
+        target_category: str,
+        scores: Dict[str, float],
+    ) -> ExplanationResult:
+        """Leave-one-out batched word attribution fallback for Indic scripts, code-mix, emojis, and [UNK] spans."""
+        words = [w for w in text.split() if w.strip()]
+        if not words:
+            words = [text]
+
+        key = "identity_attack" if target_category == "identity_hate" else target_category
+        base_score = float(scores.get(target_category, 0.0))
+
+        if len(words) == 1:
+            word_spans: List[Tuple[str, float]] = [(words[0], base_score)]
+        else:
+            masked_inputs = [
+                " ".join(w for j, w in enumerate(words) if j != i)
+                for i in range(len(words))
+            ]
+            # Detoxify.predict accepts a list and evaluates in a single batched forward pass
+            batch_preds = engine.detoxify_model.predict(masked_inputs)
+            cat_vals = batch_preds.get(key)
+            if cat_vals is None and key == "identity_attack":
+                cat_vals = batch_preds.get("identity_hate")
+            if isinstance(cat_vals, (int, float)):
+                cat_vals = [float(cat_vals)]
+            elif not isinstance(cat_vals, list):
+                cat_vals = [base_score] * len(words)
+
+            word_spans = [
+                (word, base_score - float(masked_score))
+                for word, masked_score in zip(words, cat_vals)
+            ]
+
+        return self._build_result(
+            method="captum-perturbation-occlusion",
             target_category=target_category,
             scores=scores,
             word_spans=word_spans,
@@ -216,13 +301,18 @@ class ToxicityExplainer:
             )
 
         max_abs = max((abs(s) for _, s in word_spans), default=1.0) or 1.0
+        category_prob = scores.get(target_category, 0.0)
+        # Keep benign text (<5% risk) green while highlighting concerning/harmful words when risk is real
+        scale = (
+            max(0.03, category_prob * 1.35)
+            if category_prob < 0.05
+            else min(1.0, max(0.15, category_prob * 1.35))
+        )
         tokens: List[TokenAttribution] = []
         for word, raw in word_spans:
             # Normalize positive toxicity push to [0, 1]; negative pushes reduce toxicity (safe)
             norm_score = round(max(0.0, raw / max_abs), 4) if raw > 0 else round(raw / max_abs, 4)
-            # Scale down if overall category probability is very low so safe text doesn't look red
-            category_prob = scores.get(target_category, 0.0)
-            adjusted_score = round(norm_score * min(1.0, max(0.15, category_prob * 1.35)), 4) if norm_score > 0 else norm_score
+            adjusted_score = round(norm_score * scale, 4) if norm_score > 0 else norm_score
             indicator = _classify_indicator(adjusted_score)
             tokens.append(TokenAttribution(word=word, score=adjusted_score, indicator=indicator))
 

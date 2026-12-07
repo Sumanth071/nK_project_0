@@ -50,20 +50,23 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#080B1D] via-[#10183D] to-[#1D1042] px-4 py-12">
+      <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-cyan-500/25 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-fuchsia-600/25 blur-3xl" />
+
+      <div className="relative w-full max-w-md space-y-6">
         <div className="text-center">
           <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-white shadow">
-              <ShieldCheck className="h-5 w-5 text-brand-500" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/30">
+              <ShieldCheck className="h-6 w-6" />
             </div>
-            <span className="text-xl font-extrabold text-navy-900">SafeText AI</span>
+            <span className="text-xl font-extrabold text-white">SafeText AI</span>
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-navy-900">Create your account</h1>
-          <p className="mt-1 text-sm text-slate-500">Start analyzing content with Explainable AI</p>
+          <h1 className="mt-4 text-2xl font-bold text-white">Create your account</h1>
+          <p className="mt-1 text-sm text-indigo-200/80">Start moderating text & images with Explainable AI</p>
         </div>
 
-        <div className="saas-card p-6 sm:p-8 space-y-5">
+        <div className="rounded-2xl border border-white/15 bg-white/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl space-y-5">
           {error && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -72,11 +75,11 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                 Full Name
               </label>
               <div className="relative mt-1.5">
-                <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <User className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
                 <input
                   type="text"
                   value={form.full_name}
@@ -89,11 +92,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                 Email Address
               </label>
               <div className="relative mt-1.5">
-                <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <Mail className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
                 <input
                   type="email"
                   value={form.email}
@@ -106,11 +109,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                 Preferred Language
               </label>
               <div className="relative mt-1.5">
-                <Globe className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <Globe className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
                 <select
                   value={form.preferred_language}
                   onChange={(e) => setForm({ ...form, preferred_language: e.target.value })}
@@ -124,11 +127,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                 Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
                 <input
                   type="password"
                   value={form.password}
@@ -141,11 +144,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                 Confirm Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-indigo-400" />
                 <input
                   type="password"
                   value={form.confirmPassword}
@@ -171,9 +174,9 @@ export default function RegisterPage() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-center text-sm text-indigo-200/80">
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-brand-700 hover:text-brand-600">
+          <Link to="/login" className="font-semibold text-cyan-300 hover:text-cyan-200">
             Sign in
           </Link>
         </p>

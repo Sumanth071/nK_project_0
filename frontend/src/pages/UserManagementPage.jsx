@@ -48,7 +48,7 @@ export default function UserManagementPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy-900">User & Moderator Management</h1>
+        <h1 className="text-2xl font-extrabold gradient-title">User & Moderator Management</h1>
         <p className="text-sm text-slate-500">
           Assign roles (User, Moderator, Admin) and manage account access.
         </p>
@@ -61,10 +61,10 @@ export default function UserManagementPage() {
               key={r}
               type="button"
               onClick={() => setRoleFilter(r)}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold capitalize transition ${
                 roleFilter === r
-                  ? 'bg-navy-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow'
+                  : 'bg-indigo-50/70 text-slate-600 hover:bg-indigo-100'
               }`}
             >
               {r}

@@ -99,10 +99,10 @@ export default function PolicyConfigurationPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy-900">Centralized Policy Engine</h1>
+        <h1 className="text-2xl font-extrabold gradient-title">Centralized Policy Engine</h1>
         <p className="text-sm text-slate-500">
           Customize per-category thresholds for Approved, Flagged (human review), and Blocked
-          decisions.
+          decisions across text and images.
         </p>
       </div>
 
@@ -148,12 +148,12 @@ export default function PolicyConfigurationPage() {
           {CATEGORIES.map(({ key, label }) => {
             const cfg = thresholds[key];
             return (
-              <div key={key} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div key={key} className="rounded-xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-navy-900 flex items-center gap-2">
-                    <Sliders className="h-3.5 w-3.5 text-brand-700" /> {label}
+                    <Sliders className="h-3.5 w-3.5 text-indigo-600" /> {label}
                   </span>
-                  <span className="text-xs font-medium text-slate-500">
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                     Approve &lt; {(cfg.flag_threshold * 100).toFixed(0)}%
                   </span>
                 </div>

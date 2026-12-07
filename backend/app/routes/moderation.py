@@ -1,7 +1,7 @@
 import re
 from typing import Any, Dict, List, Optional
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.ai.explainer import toxicity_explainer
@@ -21,8 +21,10 @@ from app.models.schemas import (
 from app.services.audit import log_audit_event
 from app.services.moderation_service import (
     analyze_and_persist,
+    analyze_image_and_persist,
     fetch_record_detail,
     hydrate_records,
+    regenerate_record_explanation,
 )
 from app.services.policy_engine import PolicyEngine
 
@@ -38,6 +40,32 @@ async def analyze_text(
     """Run full AI toxicity detection, XAI word attribution, policy evaluation, and persist to MongoDB."""
     try:
         result = await analyze_and_persist(db, payload, current_user)
+        return ModerationRecordOut(**result)
+    except AIServiceUnavailableError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/analyze-image", response_model=ModerationRecordOut, status_code=status.HTTP_201_CREATED)
+async def analyze_image(
+    file: UploadFile = File(...),
+    context_text: Optional[str] = Form(default=None),
+    include_explanation: bool = Form(default=True),
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    """Run multimodal image safety detection, OCR + Detoxify/Captum fusion, XAI bounding boxes, and persist."""
+    try:
+        image_bytes = await file.read()
+        result = await analyze_image_and_persist(
+            db=db,
+            image_bytes=image_bytes,
+            filename=file.filename or "uploaded_image",
+            context_text=context_text,
+            include_explanation=include_explanation,
+            current_user=current_user,
+        )
         return ModerationRecordOut(**result)
     except AIServiceUnavailableError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -150,6 +178,7 @@ async def rewrite_respectfully(
 @router.get("/history", response_model=List[ModerationRecordOut])
 async def get_my_history(
     decision: Optional[str] = Query(default=None),
+    content_type: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     skip: int = Query(default=0, ge=0),
@@ -159,6 +188,10 @@ async def get_my_history(
     query: Dict[str, Any] = {"user_id": current_user["id"]}
     if decision and decision in ("APPROVED", "FLAGGED", "BLOCKED"):
         query["decision"] = decision
+    if content_type == "image":
+        query["content_type"] = "image"
+    elif content_type == "text":
+        query["$or"] = [{"content_type": "text"}, {"content_type": {"$exists": False}}]
     if search and search.strip():
         query["original_text"] = {"$regex": re.escape(search.strip()), "$options": "i"}
 
@@ -186,6 +219,8 @@ async def get_user_dashboard_summary(
         .to_list(length=200)
     )
     total = await db.moderation_records.count_documents({"user_id": uid})
+    image_analyzed = await db.moderation_records.count_documents({"user_id": uid, "content_type": "image"})
+    text_analyzed = max(0, total - image_analyzed)
     safe_count = await db.moderation_records.count_documents({"user_id": uid, "decision": "APPROVED"})
     flagged_count = await db.moderation_records.count_documents({"user_id": uid, "decision": "FLAGGED"})
     blocked_count = await db.moderation_records.count_documents({"user_id": uid, "decision": "BLOCKED"})
@@ -218,6 +253,8 @@ async def get_user_dashboard_summary(
 
     return {
         "total_analyzed": total,
+        "text_analyzed": text_analyzed,
+        "image_analyzed": image_analyzed,
         "safe_messages": safe_count,
         "toxic_messages": toxic_count,
         "flagged_messages": flagged_count,
@@ -235,3 +272,17 @@ async def get_record(
 ):
     detail = await fetch_record_detail(db, record_id, current_user)
     return ModerationRecordOut(**detail)
+
+
+@router.post("/records/{record_id}/explain", response_model=ModerationRecordOut)
+async def regenerate_explanation(
+    record_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    """Compute and persist Explainable AI attributions for an existing moderation record."""
+    try:
+        detail = await regenerate_record_explanation(db, record_id, current_user)
+        return ModerationRecordOut(**detail)
+    except AIServiceUnavailableError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc

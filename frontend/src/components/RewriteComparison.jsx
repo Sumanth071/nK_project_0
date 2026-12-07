@@ -61,7 +61,7 @@ export default function RewriteComparison({ recordId, originalText, initialRewri
       </div>
 
       {error && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5">
+        <div className="rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-700" />
           <div>
             <p className="font-semibold">Generative AI Rewriting Unavailable</p>
@@ -72,22 +72,22 @@ export default function RewriteComparison({ recordId, originalText, initialRewri
 
       {(rewrittenText || initialRewrite) && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">
-              Original Message
+          <div className="rounded-xl border border-rose-200 bg-gradient-to-br from-rose-50/80 to-pink-50/60 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-700">
+              Original Content
             </p>
             <p className="mt-2 text-sm text-slate-800 whitespace-pre-wrap">{originalText}</p>
           </div>
 
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-teal-50/60 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                 Respectful Alternative {provider ? `• ${provider}` : ''}
               </p>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                className="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2.5 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? 'Copied' : 'Copy'}

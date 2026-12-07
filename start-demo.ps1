@@ -30,12 +30,22 @@ if ($envText -match "MONGODB_URI=mongodb://(localhost|127\.0\.0\.1)") {
     Write-Host "Using remote MongoDB URI from backend/.env." -ForegroundColor Green
 }
 
-# 3. Launch Backend (FastAPI + Uvicorn)
-Write-Host "Starting FastAPI Backend on http://127.0.0.1:8000 ..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$Root\backend`"; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000"
+# 3. Launch Backend (FastAPI + Uvicorn) if port 8000 is not already listening
+$apiUp = Test-NetConnection -ComputerName 127.0.0.1 -Port 8000 -InformationLevel Quiet -WarningAction SilentlyContinue
+if (-not $apiUp) {
+    Write-Host "Starting FastAPI Backend on http://127.0.0.1:8000 ..." -ForegroundColor Yellow
+    Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$Root\backend`"; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000"
+} else {
+    Write-Host "FastAPI Backend already running on http://127.0.0.1:8000." -ForegroundColor Green
+}
 
-# 4. Launch Frontend (React + Vite)
-Write-Host "Starting React Frontend on http://localhost:5173 ..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$Root\frontend`"; npm run dev"
+# 4. Launch Frontend (React + Vite) if port 5173 is not already listening
+$feUp = Test-NetConnection -ComputerName 127.0.0.1 -Port 5173 -InformationLevel Quiet -WarningAction SilentlyContinue
+if (-not $feUp) {
+    Write-Host "Starting React Frontend on http://localhost:5173 ..." -ForegroundColor Yellow
+    Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd `"$Root\frontend`"; npm run dev"
+} else {
+    Write-Host "React Frontend already running on http://localhost:5173." -ForegroundColor Green
+}
 
 Write-Host "SafeText AI is launching! Open http://localhost:5173 (Swagger: http://127.0.0.1:8000/docs)" -ForegroundColor Green

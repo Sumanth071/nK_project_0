@@ -64,7 +64,7 @@ export default function ProfileSettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-navy-900">Profile Settings</h1>
+          <h1 className="text-2xl font-extrabold gradient-title">Profile Settings</h1>
           <p className="text-sm text-slate-500">Manage your identity, language, and credentials.</p>
         </div>
         <RoleBadge role={user?.role} />

@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { adminApi, extractErrorMessage } from '../services/api';
 
-const PIE_COLORS = ['#6D28D9', '#0F172A', '#10B981', '#F59E0B', '#E11D48', '#3B82F6'];
+const PIE_COLORS = ['#6366F1', '#06B6D4', '#10B981', '#F59E0B', '#F43F5E', '#D946EF'];
 
 export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState(null);
@@ -44,7 +44,7 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy-900">Analytics & Audit Logs</h1>
+        <h1 className="text-2xl font-extrabold gradient-title">Analytics & Audit Logs</h1>
         <p className="text-sm text-slate-500">
           Daily/weekly moderation trends, category toxicity intensity, language split, and audit
           history.
@@ -116,8 +116,8 @@ export default function AnalyticsPage() {
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
               <XAxis dataKey="category" tick={{ fontSize: 11 }} />
               <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="avg_percentage" name="Avg Score (%)" fill="#6D28D9" radius={[6, 6, 0, 0]} />
+              <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #C7D2FE' }} />
+              <Bar dataKey="avg_percentage" name="Avg Score (%)" fill="#6366F1" radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

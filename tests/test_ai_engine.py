@@ -63,3 +63,15 @@ async def test_real_detoxify_and_captum_end_to_end(api_client):
         toxic_data["scores"],
     )
     assert expl.available is True
+
+    # Verify explainability works on Indic scripts, code-mix, and emoji inputs (never missing)
+    for edge_text in ["ఈ రోజు చాలా బాగుంది", "तुम बेवकूफ हो", "😡😡😡"]:
+        edge_pred = toxicity_engine.predict(edge_text)
+        edge_expl = toxicity_explainer.explain(
+            toxicity_engine,
+            edge_pred["cleaned_text"],
+            edge_pred["top_category"],
+            edge_pred["scores"],
+        )
+        assert edge_expl.available is True
+        assert len(edge_expl.tokens) >= 1

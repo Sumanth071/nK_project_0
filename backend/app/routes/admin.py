@@ -125,6 +125,8 @@ async def get_admin_analytics(
     total_moderators = await db.users.count_documents({"role": "moderator"})
     total_admins = await db.users.count_documents({"role": "admin"})
     total_analyzed = await db.moderation_records.count_documents({})
+    image_analyzed = await db.moderation_records.count_documents({"content_type": "image"})
+    text_analyzed = max(0, total_analyzed - image_analyzed)
 
     approved_count = await db.moderation_records.count_documents({"decision": "APPROVED"})
     flagged_count = await db.moderation_records.count_documents({"decision": "FLAGGED"})
@@ -212,6 +214,8 @@ async def get_admin_analytics(
             "total_moderators": total_moderators,
             "total_admins": total_admins,
             "total_analyzed": total_analyzed,
+            "text_analyzed": text_analyzed,
+            "image_analyzed": image_analyzed,
             "approved_count": approved_count,
             "flagged_count": flagged_count,
             "blocked_count": blocked_count,
@@ -233,5 +237,7 @@ async def get_admin_analytics(
             "explainability_method": settings.EXPLAINABILITY_METHOD,
             "llm_provider": settings.LLM_PROVIDER,
             "llm_configured": llm_configured,
+            "vision_provider": settings.LLM_PROVIDER,
+            "vision_configured": llm_configured,
         },
     }

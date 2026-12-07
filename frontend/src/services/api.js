@@ -39,8 +39,13 @@ export const authApi = {
 
 export const moderationApi = {
   analyze: (data) => api.post('/moderation/analyze', data),
+  analyzeImage: (formData) =>
+    api.post('/moderation/analyze-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
   predict: (data) => api.post('/moderation/predict', data),
   explain: (data) => api.post('/moderation/explain', data),
+  regenerateExplanation: (id) => api.post(`/moderation/records/${id}/explain`),
   rewrite: (data) => api.post('/moderation/rewrite', data),
   history: (params) => api.get('/moderation/history', { params }),
   dashboardSummary: () => api.get('/moderation/dashboard-summary'),

@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
 RoleType = Literal["user", "moderator", "admin"]
+ContentType = Literal["text", "image"]
 DecisionType = Literal["APPROVED", "FLAGGED", "BLOCKED"]
 ReviewStatusType = Literal[
     "AUTO_APPROVED",
@@ -143,10 +144,45 @@ class TriggeredRule(BaseModel):
     action: DecisionType
 
 
+class ImageRiskRegion(BaseModel):
+    label: str
+    indicator: IndicatorType
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    box_2d: List[int] = Field(default_factory=list)
+    reason: str
+
+
+class ImageVisualCue(BaseModel):
+    label: str
+    score: float = Field(..., ge=0.0, le=1.0)
+    indicator: IndicatorType
+    detail: str
+
+
+class ImageModerationData(BaseModel):
+    filename: str
+    mime_type: str
+    width: int
+    height: int
+    size_bytes: int
+    thumbnail_base64: Optional[str] = None
+    extracted_text: str = ""
+    context_text: Optional[str] = None
+    visual_categories: Dict[str, float] = Field(default_factory=dict)
+    visual_cues: List[ImageVisualCue] = Field(default_factory=list)
+    risk_regions: List[ImageRiskRegion] = Field(default_factory=list)
+    visual_summary: Optional[str] = None
+    vision_available: bool = True
+    vision_provider: Optional[str] = None
+    vision_model: Optional[str] = None
+    vision_error: Optional[str] = None
+
+
 class ModerationRecordOut(BaseModel):
     id: str
     user_id: str
     user_name: Optional[str] = None
+    content_type: ContentType = "text"
     original_text: str
     detected_language: LanguageDetectionOut
     scores: Dict[str, float]
@@ -156,6 +192,7 @@ class ModerationRecordOut(BaseModel):
     status: ReviewStatusType
     triggered_rules: List[TriggeredRule] = Field(default_factory=list)
     explanation: ExplanationResult
+    image_data: Optional[ImageModerationData] = None
     rewritten_text: Optional[str] = None
     rewrite_provider: Optional[str] = None
     model_version: str

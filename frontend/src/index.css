@@ -4,7 +4,13 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 font-sans;
+    @apply text-slate-900 font-sans;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.11), transparent 36%),
+      radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.10), transparent 38%),
+      radial-gradient(circle at 50% 92%, rgba(217, 70, 239, 0.07), transparent 42%),
+      #f4f6ff;
+    background-attachment: fixed;
   }
 }
 
@@ -24,21 +30,25 @@
 }
 
 .saas-card {
-  @apply bg-white border border-slate-200/90 rounded-2xl shadow-card transition-all duration-200;
+  @apply bg-white/95 backdrop-blur-md border border-indigo-100/90 rounded-2xl shadow-card transition-all duration-200;
 }
 
 .saas-card-hover {
-  @apply saas-card hover:shadow-elevated hover:border-slate-300/80;
+  @apply saas-card hover:shadow-elevated hover:border-indigo-200/90;
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition-all hover:from-violet-500 hover:via-indigo-500 hover:to-cyan-500 hover:shadow-lg hover:shadow-indigo-500/30 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200/80 bg-white/90 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50;
 }
 
 .input-field {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+  @apply w-full rounded-xl border border-indigo-200/80 bg-white/95 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20;
+}
+
+.gradient-title {
+  @apply bg-gradient-to-r from-navy-900 via-indigo-700 to-cyan-600 bg-clip-text text-transparent;
 }
