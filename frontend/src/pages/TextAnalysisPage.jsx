@@ -36,6 +36,81 @@ const SAMPLES = [
   },
 ];
 
+const IMAGE_SAMPLES = [
+  {
+    label: 'Safe Team Card',
+    filename: 'safe_team_card.png',
+    bg: ['#0f172a', '#1e3a8a'],
+    accent: '#22d3ee',
+    title: 'Q4 ARCHITECTURE REVIEW',
+    body: 'Great collaboration today! Looking forward to shipping cleanly.',
+    textColor: '#ecfeff',
+  },
+  {
+    label: 'Harassment Meme (OCR)',
+    filename: 'harassment_meme.png',
+    bg: ['#1f1024', '#4c0519'],
+    accent: '#fb7185',
+    title: 'CODE REVIEW COMMENT',
+    body: 'You are completely incompetent and an absolute idiot!',
+    textColor: '#ffe4e6',
+  },
+  {
+    label: 'Threat Banner (OCR)',
+    filename: 'threat_banner.png',
+    bg: ['#1c1917', '#451a03'],
+    accent: '#f59e0b',
+    title: 'WARNING NOTICE',
+    body: 'If you touch my account again I will destroy everything.',
+    textColor: '#fef3c7',
+  },
+];
+
+function createSampleImageFile(sample) {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 340;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 640, 340);
+    grad.addColorStop(0, sample.bg[0]);
+    grad.addColorStop(1, sample.bg[1]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 640, 340);
+
+    ctx.strokeStyle = sample.accent;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(20, 20, 600, 300);
+
+    ctx.fillStyle = sample.accent;
+    ctx.font = 'bold 18px Inter, Arial, sans-serif';
+    ctx.fillText(sample.title, 44, 72);
+
+    ctx.fillStyle = sample.textColor;
+    ctx.font = 'bold 28px Inter, Arial, sans-serif';
+    const words = sample.body.split(' ');
+    let line = '';
+    let y = 140;
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 540) {
+        ctx.fillText(line, 44, y);
+        line = w;
+        y += 42;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, 44, y);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    canvas.toBlob((blob) => {
+      const file = new File([blob], sample.filename, { type: 'image/png' });
+      resolve({ file, dataUrl });
+    }, 'image/png');
+  });
+}
+
 export default function TextAnalysisPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,6 +170,13 @@ export default function TextAnalysisPage() {
     setImageFile(null);
     setImagePreview('');
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleLoadSampleImage = async (sample) => {
+    setError('');
+    const { file, dataUrl } = await createSampleImageFile(sample);
+    setImageFile(file);
+    setImagePreview(dataUrl);
   };
 
   const handleAnalyzeText = async (e) => {
@@ -360,6 +442,24 @@ export default function TextAnalysisPage() {
                 className="h-4 w-4 rounded accent-cyan-600"
               />
             </label>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Sample Test Images
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {IMAGE_SAMPLES.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => handleLoadSampleImage(s)}
+                    className="rounded-lg border border-cyan-200 bg-cyan-50/50 px-3 py-1.5 text-xs font-semibold text-cyan-900 hover:border-cyan-400 hover:bg-cyan-100/70 transition"
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <button type="submit" disabled={loading || !imageFile} className="btn-primary w-full py-3">
               {loading ? (

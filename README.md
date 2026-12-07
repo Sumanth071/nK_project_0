@@ -1,15 +1,16 @@
-# SafeText AI – Intelligent Explainable Content Moderation Platform
+# SafeText AI – Multimodal Explainable Content Moderation Platform
 
-A full-stack, production-style AI SaaS platform for multi-label toxicity detection, token-level Explainable AI (XAI), configurable policy governance, human-in-the-loop moderation, and respectful AI content rewriting.
+A full-stack AI SaaS platform for multi-label text and image toxicity detection, token- and region-level Explainable AI (XAI), configurable policy governance, human-in-the-loop moderation, and respectful AI content rewriting.
 
 ## Architecture & Tech Stack
 
-- **Frontend**: React 18, Vite, JavaScript, Tailwind CSS, Recharts, Lucide Icons, Axios
-- **Backend**: Python 3.11, FastAPI, Pydantic v2, Motor (Async MongoDB), JWT + bcrypt RBAC
+- **Frontend**: React 18, Vite, JavaScript, Tailwind CSS (Midnight Aurora & Prism Indigo/Cyan theme), Recharts, Lucide Icons, Axios
+- **Backend**: Python 3.11, FastAPI, Pydantic v2, Motor (Async MongoDB), JWT + bcrypt RBAC, Pillow
 - **AI / ML**:
   - **Detoxify** (`original` / `unbiased` / `multilingual`) for 6-label toxicity detection (`toxicity`, `severe_toxicity`, `obscene`, `threat`, `insult`, `identity_hate`)
   - **Hugging Face ELECTRA** (`google/electra-small-discriminator`) for contextual representation verification
-  - **Captum (`LayerIntegratedGradients`) / SHAP** for word-level Explainable AI (`Green` safe, `Yellow` concerning, `Red` harmful)
+  - **Captum (`LayerIntegratedGradients`) / SHAP / Perturbation Occlusion** for word-level Explainable AI across English, Indic scripts, code-mixed text, and emojis (`Green` safe, `Yellow` concerning, `Red` harmful)
+  - **Multimodal Vision AI** (`Google Gemini` or `OpenAI` Vision + Pillow) for image safety detection (NSFW, violence, hate symbols, harassment memes, weapons), OCR text extraction fused with Detoxify + Captum, and localized bounding-box XAI overlays
   - **Generative AI** (`Google Gemini` or `OpenAI` via server-side `.env`) for *"Rewrite Respectfully"*
 - **Database**: MongoDB (`users`, `moderation_records`, `toxicity_scores`, `policy_settings`, `moderator_reviews`, `audit_logs`, `model_feedback`)
 

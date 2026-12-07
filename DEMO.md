@@ -10,7 +10,7 @@
 |---|---|---|
 | **Frontend** | React 18, Vite, JavaScript, Tailwind CSS, Recharts, Lucide Icons, Axios | SaaS UI across 14 pages, interactive charts, token highlighting, RBAC routing |
 | **Backend** | Python 3.11, FastAPI, Pydantic v2, Uvicorn, JWT (`python-jose`), `bcrypt` | REST APIs, request validation, JWT auth, RBAC, Swagger/OpenAPI docs |
-| **AI / ML** | **Detoxify**, **Hugging Face Transformers (`google/electra-small-discriminator`)**, **Captum (`LayerIntegratedGradients`)**, **SHAP**, **Google Gemini / OpenAI** | 6-category toxicity scoring, contextual token verification, XAI word attribution, respectful rewriting |
+| **AI / ML** | **Detoxify**, **Hugging Face ELECTRA**, **Captum (`LayerIntegratedGradients`)**, **SHAP**, **Perturbation Occlusion**, **Gemini / OpenAI Vision + Rewriter**, **Pillow** | 6-category text & image safety scoring, OCR extraction, bounding-box Visual XAI, word attribution, and respectful rewriting |
 | **Database** | MongoDB + Motor (Async Driver) | 7 structured collections for records, scores, policies, reviews, feedback, and audit logs |
 
 ---
@@ -23,7 +23,8 @@ Nk_Project/
 │   ├── app/
 │   │   ├── ai/
 │   │   │   ├── toxicity.py         # Detoxify 6-label inference + ELECTRA verification
-│   │   │   ├── explainer.py        # Captum LayerIntegratedGradients & SHAP word attribution
+│   │   │   ├── explainer.py        # Captum LIG, SHAP & perturbation word attribution
+│   │   │   ├── image_moderator.py  # Pillow validation + Multimodal Vision XAI + OCR extraction
 │   │   │   ├── language.py         # English, Hindi, Telugu & code-mix detection + coverage notes
 │   │   │   └── rewriter.py         # Server-side Gemini / OpenAI "Rewrite Respectfully"
 │   │   ├── middleware/
@@ -133,7 +134,7 @@ flowchart LR
 ## 6. Key REST API Endpoints (`/api/v1`)
 
 - **Auth**: `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/me`, `POST /auth/change-password`
-- **Moderation & AI**: `POST /moderation/analyze`, `POST /moderation/predict`, `POST /moderation/explain`, `POST /moderation/rewrite`, `GET /moderation/history`, `GET /moderation/dashboard-summary`, `GET /moderation/records/{record_id}`
+- **Moderation & AI**: `POST /moderation/analyze`, `POST /moderation/analyze-image`, `POST /moderation/predict`, `POST /moderation/explain`, `POST /moderation/records/{record_id}/explain`, `POST /moderation/rewrite`, `GET /moderation/history`, `GET /moderation/dashboard-summary`, `GET /moderation/records/{record_id}`
 - **Human Review**: `GET /reviews/queue`, `GET /reviews/{record_id}/history`, `POST /reviews/{record_id}`
 - **Policy Engine**: `GET /policies/active`, `GET /policies`, `PUT /policies/active`
 - **Admin & Telemetry**: `GET /admin/users`, `PATCH /admin/users/{user_id}`, `GET /admin/audit-logs`, `GET /admin/analytics`
