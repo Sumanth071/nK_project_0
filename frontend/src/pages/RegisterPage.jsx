@@ -78,7 +78,7 @@ export default function RegisterPage() {
                 Full Name
               </label>
               <div className="relative mt-1.5">
-                <User className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="text"
                   value={form.full_name}
@@ -95,7 +95,7 @@ export default function RegisterPage() {
                 Email Address
               </label>
               <div className="relative mt-1.5">
-                <Mail className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="email"
                   value={form.email}
@@ -112,11 +112,11 @@ export default function RegisterPage() {
                 Preferred Language
               </label>
               <div className="relative mt-1.5">
-                <Globe className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+                <Globe className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <select
                   value={form.preferred_language}
                   onChange={(e) => setForm({ ...form, preferred_language: e.target.value })}
-                  className="input-field pl-10"
+                  className="input-field pl-10 pr-8"
                 >
                   <option value="en">English</option>
                   <option value="hi">Hindi (हिन्दी)</option>
@@ -130,7 +130,7 @@ export default function RegisterPage() {
                 Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="password"
                   value={form.password}
@@ -147,7 +147,7 @@ export default function RegisterPage() {
                 Confirm Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="password"
                   value={form.confirmPassword}

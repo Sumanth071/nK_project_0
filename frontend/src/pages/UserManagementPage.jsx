@@ -80,7 +80,7 @@ export default function UserManagementPage() {
           className="flex items-center gap-2 w-full sm:w-auto"
         >
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               value={search}

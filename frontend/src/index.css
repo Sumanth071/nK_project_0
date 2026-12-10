@@ -27,30 +27,32 @@
   animation: fadeSlideUp 0.24s ease-out forwards;
 }
 
-.saas-card {
-  @apply bg-white border border-[#E6E2DA] rounded-2xl shadow-card transition-all duration-200;
-}
+@layer components {
+  .saas-card {
+    @apply bg-white border border-[#E6E2DA] rounded-2xl shadow-card transition-all duration-200;
+  }
 
-.saas-card-hover {
-  @apply saas-card hover:shadow-elevated hover:border-stone-300;
-}
+  .saas-card-hover {
+    @apply saas-card hover:shadow-elevated hover:border-stone-300;
+  }
 
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 focus:ring-offset-[#F7F5F0] disabled:opacity-50 disabled:cursor-not-allowed;
-}
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 focus:ring-offset-[#F7F5F0] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
 
-.btn-dark {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
-}
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
 
-.btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8D3C8] bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:border-stone-400 hover:bg-[#FAF9F6] hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 disabled:opacity-50;
-}
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8D3C8] bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:border-stone-400 hover:bg-[#FAF9F6] hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 disabled:opacity-50;
+  }
 
-.input-field {
-  @apply w-full rounded-xl border border-[#D8D3C8] bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15;
-}
+  .input-field {
+    @apply w-full rounded-xl border border-[#D8D3C8] bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 transition focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15;
+  }
 
-.gradient-title {
-  @apply text-zinc-900 tracking-tight;
+  .gradient-title {
+    @apply text-zinc-900 tracking-tight;
+  }
 }
