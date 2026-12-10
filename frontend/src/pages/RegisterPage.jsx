@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, User, Mail, Lock, Globe, Loader2, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, Globe, Loader2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -53,11 +54,8 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-extrabold text-zinc-900">SafeText</span>
+          <Link to="/">
+            <BrandLogo size="lg" showSubtitle={false} />
           </Link>
           <h1 className="mt-4 text-2xl font-extrabold text-zinc-900">Create your account</h1>
           <p className="mt-1 text-sm text-zinc-500">

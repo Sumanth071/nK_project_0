@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, Lock, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/api';
+import BrandLogo from '../components/BrandLogo';
 
 const DEMO_ACCOUNTS = [
   {
@@ -63,14 +64,8 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#F7F5F0] flex flex-col lg:flex-row">
       {/* Editorial Left Panel */}
       <div className="hidden lg:flex lg:w-5/12 flex-col justify-between bg-[#142320] text-stone-100 p-12">
-        <Link to="/" className="inline-flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="block text-base font-extrabold text-white">SafeText</span>
-            <span className="block text-[11px] text-teal-300">Human Trust Studio</span>
-          </div>
+        <Link to="/">
+          <BrandLogo dark size="md" />
         </Link>
 
         <div className="space-y-6">
@@ -104,11 +99,8 @@ export default function LoginPage() {
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-md space-y-6">
           <div className="lg:hidden text-center">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <span className="text-lg font-extrabold text-zinc-900">SafeText</span>
+            <Link to="/">
+              <BrandLogo size="md" />
             </Link>
           </div>
 

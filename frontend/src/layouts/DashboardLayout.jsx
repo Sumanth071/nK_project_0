@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { RoleBadge } from '../components/StatusBadge';
+import BrandLogo from '../components/BrandLogo';
 import { systemApi } from '../services/api';
 
 export default function DashboardLayout() {
@@ -85,18 +86,8 @@ export default function DashboardLayout() {
   const SidebarContent = () => (
     <div className="flex h-full flex-col border-r border-[#E6E2DA] bg-[#FAF8F4] text-zinc-800">
       <div className="flex items-center justify-between border-b border-[#E6E2DA] px-5 py-4">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="block text-base font-extrabold tracking-tight text-zinc-900">
-              SafeText
-            </span>
-            <span className="block text-[11px] font-medium text-teal-700">
-              Human Trust Studio
-            </span>
-          </div>
+        <Link to="/">
+          <BrandLogo size="md" />
         </Link>
         <button
           type="button"

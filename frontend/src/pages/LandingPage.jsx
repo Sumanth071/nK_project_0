@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandLogo from '../components/BrandLogo';
 
 const CAPABILITIES = [
   {
@@ -54,18 +55,8 @@ export default function LandingPage() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-[#E6E2DA] bg-[#FAF8F4]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="block text-base font-extrabold tracking-tight text-zinc-900">
-                SafeText
-              </span>
-              <span className="block text-[11px] font-medium text-teal-700">
-                Human Trust Studio
-              </span>
-            </div>
+          <Link to="/">
+            <BrandLogo size="md" />
           </Link>
 
           <div className="flex items-center gap-2.5">
