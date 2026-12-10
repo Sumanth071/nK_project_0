@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.ai.explainer import toxicity_explainer
+from app.ai.gemini_coach import gemini_coach
 from app.ai.language import detect_language
 from app.ai.rewriter import respectful_rewriter
 from app.ai.toxicity import AIServiceUnavailableError, toxicity_engine
@@ -12,6 +13,7 @@ from app.database import get_db
 from app.middleware.auth import get_current_user
 from app.models.schemas import (
     TOXICITY_CATEGORIES,
+    AICoachOut,
     AnalyzeRequest,
     ExplanationResult,
     ModerationRecordOut,
@@ -286,3 +288,35 @@ async def regenerate_explanation(
         return ModerationRecordOut(**detail)
     except AIServiceUnavailableError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+@router.post("/records/{record_id}/ai-coach", response_model=AICoachOut)
+async def generate_ai_coach_insight(
+    record_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    """Generate and persist dynamic Gemini contextual tone analysis & communication coaching."""
+    detail = await fetch_record_detail(db, record_id, current_user)
+    target_text = detail["original_text"]
+    if detail.get("content_type") == "image":
+        img = detail.get("image_data") or {}
+        target_text = (
+            " ".join(p for p in [img.get("extracted_text", ""), img.get("context_text", "")] if p).strip()
+            or img.get("visual_summary")
+            or target_text
+        )
+
+    coach = await gemini_coach.analyze_context(
+        text=target_text,
+        decision=detail["decision"],
+        top_category=detail["top_category"],
+        scores=detail.get("scores") or {},
+        language_name=(detail.get("detected_language") or {}).get("detected_name", "English"),
+    )
+    if coach.available:
+        await db.moderation_records.update_one(
+            {"_id": ObjectId(record_id)},
+            {"$set": {"ai_coach": coach.model_dump()}},
+        )
+    return coach

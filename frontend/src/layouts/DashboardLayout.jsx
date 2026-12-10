@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   ShieldAlert,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { RoleBadge } from '../components/StatusBadge';
@@ -44,6 +45,7 @@ export default function DashboardLayout() {
       items: [
         { to: '/dashboard', label: 'Home Overview', icon: LayoutDashboard },
         { to: '/analyze', label: 'Moderation Studio', icon: ScanText },
+        { to: '/client-demo', label: 'Client Live Demo', icon: MessageSquare },
         { to: '/history', label: 'Submission History', icon: History },
       ],
     },

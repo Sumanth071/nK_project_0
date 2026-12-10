@@ -16,6 +16,7 @@ import UserManagementPage from './pages/UserManagementPage';
 import PolicyConfigurationPage from './pages/PolicyConfigurationPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import ProfileSettingsPage from './pages/ProfileSettingsPage';
+import ClientSimulatorPage from './pages/ClientSimulatorPage';
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -53,6 +54,7 @@ export default function App() {
           >
             <Route path="/dashboard" element={<UserDashboardPage />} />
             <Route path="/analyze" element={<TextAnalysisPage />} />
+            <Route path="/client-demo" element={<ClientSimulatorPage />} />
             <Route path="/results/:id" element={<AnalysisResultsPage />} />
             <Route path="/history" element={<ModerationHistoryPage />} />
             <Route path="/settings" element={<ProfileSettingsPage />} />

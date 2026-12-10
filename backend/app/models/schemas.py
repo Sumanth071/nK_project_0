@@ -207,11 +207,23 @@ class ModerationRecordOut(BaseModel):
     image_data: Optional[ImageModerationData] = None
     rewritten_text: Optional[str] = None
     rewrite_provider: Optional[str] = None
+    ai_coach: Optional[Dict[str, Any]] = None
     model_version: str
     electra_signal: Optional[Dict[str, Any]] = None
     policy_version: int
     created_at: datetime
     latest_review: Optional[Dict[str, Any]] = None
+
+
+class AICoachOut(BaseModel):
+    available: bool
+    provider: Optional[str] = None
+    model: Optional[str] = None
+    intent_analysis: Optional[str] = None
+    tone_nuance: Optional[str] = None
+    constructive_tip: Optional[str] = None
+    suggested_rewrite: Optional[str] = None
+    error: Optional[str] = None
 
 
 class RewriteRequest(BaseModel):

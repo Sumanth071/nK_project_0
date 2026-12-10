@@ -17,6 +17,7 @@ import ToxicityScoreChart from '../components/ToxicityScoreChart';
 import TokenHighlighter from '../components/TokenHighlighter';
 import RewriteComparison from '../components/RewriteComparison';
 import ImageExplainabilityViewer from '../components/ImageExplainabilityViewer';
+import GeminiCoachPanel from '../components/GeminiCoachPanel';
 
 const VERDICT_BANNER = {
   APPROVED: {
@@ -221,6 +222,9 @@ export default function AnalysisResultsPage() {
           initialProvider={record.rewrite_provider}
         />
       )}
+
+      {/* Gemini Context & Tone Coach */}
+      <GeminiCoachPanel recordId={record.id} initialCoach={record.ai_coach} />
 
       {record.latest_review && (
         <div className="saas-card border-teal-200 bg-[#F0FDFA] p-5">

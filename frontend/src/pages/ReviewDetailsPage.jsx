@@ -7,6 +7,7 @@ import ToxicityScoreChart from '../components/ToxicityScoreChart';
 import TokenHighlighter from '../components/TokenHighlighter';
 import RewriteComparison from '../components/RewriteComparison';
 import ImageExplainabilityViewer from '../components/ImageExplainabilityViewer';
+import GeminiCoachPanel from '../components/GeminiCoachPanel';
 
 export default function ReviewDetailsPage() {
   const { id } = useParams();
@@ -167,6 +168,8 @@ export default function ReviewDetailsPage() {
               initialProvider={record.rewrite_provider}
             />
           )}
+
+          <GeminiCoachPanel recordId={record.id} initialCoach={record.ai_coach} />
         </div>
 
         {/* Moderator Action Panel */}

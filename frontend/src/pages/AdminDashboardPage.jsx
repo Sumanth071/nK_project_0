@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Save,
+  Database,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -47,6 +48,8 @@ export default function AdminDashboardPage() {
 
   const [testingApis, setTestingApis] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [seedingDemo, setSeedingDemo] = useState(false);
+  const [seedMsg, setSeedMsg] = useState('');
 
   const loadAll = async () => {
     try {
@@ -114,6 +117,23 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleSeedDemo = async () => {
+    setSeedingDemo(true);
+    setSeedMsg('');
+    setError('');
+    try {
+      const res = await adminApi.seedDemo();
+      setSeedMsg(
+        `Seeded ${res.data.seeded_count} live moderation records${res.data.image_seeded ? ' (including image OCR + XAI)' : ''}.`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Failed to seed demo records.'));
+    } finally {
+      setSeedingDemo(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center gap-2 text-zinc-500">
@@ -135,6 +155,22 @@ export default function AdminDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleSeedDemo}
+            disabled={seedingDemo}
+            className="btn-secondary"
+          >
+            {seedingDemo ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-teal-700" /> Seeding...
+              </>
+            ) : (
+              <>
+                <Database className="h-4 w-4 text-teal-700" /> Seed Demo Data
+              </>
+            )}
+          </button>
           <Link to="/admin/policies" className="btn-secondary">
             <Sliders className="h-4 w-4 text-teal-700" /> Policy Rules
           </Link>
@@ -143,6 +179,12 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {seedMsg && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {seedMsg}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

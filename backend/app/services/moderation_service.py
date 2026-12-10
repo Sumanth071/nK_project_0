@@ -47,6 +47,7 @@ def _build_record_response(
         "image_data": record.get("image_data"),
         "rewritten_text": record.get("rewritten_text"),
         "rewrite_provider": record.get("rewrite_provider"),
+        "ai_coach": record.get("ai_coach"),
         "model_version": record["model_version"],
         "electra_signal": record.get("electra_signal"),
         "policy_version": record["policy_version"],

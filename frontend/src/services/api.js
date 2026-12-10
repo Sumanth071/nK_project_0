@@ -50,6 +50,7 @@ export const moderationApi = {
   predict: (data) => api.post('/moderation/predict', data),
   explain: (data) => api.post('/moderation/explain', data),
   regenerateExplanation: (id) => api.post(`/moderation/records/${id}/explain`),
+  aiCoach: (id) => api.post(`/moderation/records/${id}/ai-coach`),
   rewrite: (data) => api.post('/moderation/rewrite', data),
   history: (params) => api.get('/moderation/history', { params }),
   dashboardSummary: () => api.get('/moderation/dashboard-summary'),
@@ -76,6 +77,7 @@ export const adminApi = {
   getAiSettings: () => api.get('/admin/ai-settings'),
   updateAiSettings: (data) => api.put('/admin/ai-settings', data),
   testAiConnections: () => api.post('/admin/ai-settings/test'),
+  seedDemo: () => api.post('/admin/seed-demo'),
 };
 
 export const systemApi = {

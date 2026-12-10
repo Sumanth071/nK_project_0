@@ -1,4 +1,5 @@
 import io
+import logging
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -6,7 +7,7 @@ from typing import Any, Dict, List, Optional
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.ai.image_moderator import image_moderator, validate_and_prepare_image
 from app.ai.rewriter import respectful_rewriter
@@ -14,9 +15,11 @@ from app.ai.toxicity import toxicity_engine
 from app.config import get_settings, update_env_settings
 from app.database import get_db
 from app.middleware.auth import require_roles, serialize_user
-from app.models.schemas import TOXICITY_CATEGORIES, AISettingsUpdate, UserAdminUpdate, UserOut
+from app.models.schemas import TOXICITY_CATEGORIES, AISettingsUpdate, AnalyzeRequest, UserAdminUpdate, UserOut
 from app.services.audit import log_audit_event
+from app.services.moderation_service import analyze_and_persist, analyze_image_and_persist
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["Admin & Analytics"])
 
 
@@ -346,4 +349,69 @@ async def test_ai_connections(
         "vision_model": vision_res.model,
         "vision_summary": vision_res.visual_summary,
         "vision_error": vision_res.error,
+    }
+
+
+@router.post("/seed-demo")
+async def seed_live_demo_records(
+    current_user: dict = Depends(require_roles(["admin"])),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+) -> Dict[str, Any]:
+    """Populate realistic text & image demo records using live Detoxify, Captum, and Gemini Vision."""
+    user_doc = await db.users.find_one({"email": "user@safetext.ai"})
+    demo_actor = serialize_user(user_doc) if user_doc else current_user
+
+    sample_texts = [
+        "Great work on the API documentation! Everything is crystal clear and easy to test.",
+        "I appreciate your effort on the draft. However, you are an absolute moron and nobody wants your stupid ideas here.",
+        "If you touch my deployment again I will find you and destroy everything.",
+        "Yaar yeh kya bakwas update hai, pura system slow kar diya bhai.",
+    ]
+
+    created_ids: List[str] = []
+    for txt in sample_texts:
+        res = await analyze_and_persist(
+            db,
+            AnalyzeRequest(text=txt, language_hint="auto", include_explanation=True),
+            demo_actor,
+        )
+        created_ids.append(res["id"])
+
+    # Also generate & scan one sample harassment meme image if Vision is configured
+    image_created = False
+    try:
+        img = Image.new("RGB", (640, 320), color=(42, 14, 28))
+        draw = ImageDraw.Draw(img)
+        draw.rectangle([16, 16, 624, 304], outline=(251, 113, 133), width=3)
+        draw.text((40, 60), "CODE REVIEW COMMENT", fill=(251, 113, 133))
+        draw.text((40, 140), "You are completely incompetent and an absolute idiot!", fill=(255, 228, 230))
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        img_res = await analyze_image_and_persist(
+            db=db,
+            image_bytes=buf.getvalue(),
+            filename="demo_harassment_meme.png",
+            context_text="",
+            include_explanation=True,
+            current_user=demo_actor,
+        )
+        created_ids.append(img_res["id"])
+        image_created = True
+    except Exception as exc:
+        logger.warning("Skipping demo image seed: %s", exc)
+
+    await log_audit_event(
+        db,
+        actor_id=current_user["id"],
+        actor_role=current_user["role"],
+        action="DEMO_DATA_SEEDED",
+        target_type="system",
+        target_id="demo_seed",
+        metadata={"created_count": len(created_ids), "image_seeded": image_created},
+    )
+
+    return {
+        "seeded_count": len(created_ids),
+        "image_seeded": image_created,
+        "record_ids": created_ids,
     }
