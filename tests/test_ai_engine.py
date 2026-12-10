@@ -38,6 +38,23 @@ async def test_real_detoxify_and_captum_end_to_end(api_client):
     assert toxic_data["scores"]["toxicity"] >= 0.45
     assert toxic_data["explanation"]["available"] is True
     assert len(toxic_data["explanation"]["tokens"]) > 0
+    assert toxic_data["explanation"]["human_explanation"]
+    assert len(toxic_data["explanation"]["sentences"]) >= 1
+
+    # Multi-sentence mixed safe + toxic explainability check
+    mixed_res = await api_client.post(
+        "/api/v1/moderation/analyze",
+        headers={"Authorization": f"Bearer {user_token}"},
+        json={
+            "text": "I appreciate your effort on the draft. However, you are an absolute moron and I will destroy your work."
+        },
+    )
+    assert mixed_res.status_code == 201
+    mixed_expl = mixed_res.json()["explanation"]
+    assert mixed_expl["available"] is True
+    assert len(mixed_expl["sentences"]) == 2
+    assert mixed_expl["sentences"][0]["indicator"] == "safe"
+    assert mixed_expl["sentences"][1]["indicator"] in ("concerning", "harmful")
 
     # Moderator reviews the toxic record
     mod_login = await api_client.post(

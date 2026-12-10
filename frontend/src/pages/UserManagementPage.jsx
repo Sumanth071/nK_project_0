@@ -48,8 +48,8 @@ export default function UserManagementPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold gradient-title">User & Moderator Management</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-2xl font-extrabold text-zinc-900">Team & Role Management</h1>
+        <p className="text-sm text-zinc-500">
           Assign roles (User, Moderator, Admin) and manage account access.
         </p>
       </div>
@@ -63,8 +63,8 @@ export default function UserManagementPage() {
               onClick={() => setRoleFilter(r)}
               className={`rounded-xl px-3.5 py-1.5 text-xs font-bold capitalize transition ${
                 roleFilter === r
-                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow'
-                  : 'bg-indigo-50/70 text-slate-600 hover:bg-indigo-100'
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-[#FAF9F6] border border-[#E6E2DA] text-zinc-600 hover:text-zinc-900'
               }`}
             >
               {r}
@@ -80,7 +80,7 @@ export default function UserManagementPage() {
           className="flex items-center gap-2 w-full sm:w-auto"
         >
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               value={search}
@@ -101,15 +101,15 @@ export default function UserManagementPage() {
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {notice}
         </div>
       )}
 
       <div className="saas-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <table className="min-w-full divide-y divide-[#E6E2DA] text-sm">
+            <thead className="bg-[#FAF9F6] text-left text-xs font-bold uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-6 py-3">User</th>
                 <th className="px-6 py-3">Email</th>
@@ -119,20 +119,20 @@ export default function UserManagementPage() {
                 <th className="px-6 py-3 text-right">Account State</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="divide-y divide-stone-100 bg-white">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-10 text-center">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-brand-700" />
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-teal-700" />
                   </td>
                 </tr>
               ) : (
                 users.map((u) => {
                   const isSelf = u.id === currentUser?.id;
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50/80 transition">
-                      <td className="px-6 py-3.5 font-semibold text-navy-900">{u.full_name}</td>
-                      <td className="px-6 py-3.5 text-slate-600">{u.email}</td>
+                    <tr key={u.id} className="hover:bg-[#FAF9F6] transition">
+                      <td className="px-6 py-3.5 font-semibold text-zinc-900">{u.full_name}</td>
+                      <td className="px-6 py-3.5 text-zinc-600">{u.email}</td>
                       <td className="px-6 py-3.5">
                         <RoleBadge role={u.role} />
                       </td>
@@ -140,8 +140,8 @@ export default function UserManagementPage() {
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                             u.is_active
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-rose-50 text-rose-700'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
                           }`}
                         >
                           {u.is_active ? 'Active' : 'Suspended'}
@@ -152,7 +152,7 @@ export default function UserManagementPage() {
                           value={u.role}
                           disabled={isSelf}
                           onChange={(e) => handleUpdate(u, { role: e.target.value })}
-                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium disabled:opacity-50"
+                          className="rounded-lg border border-[#D8D3C8] bg-white px-2.5 py-1 text-xs font-medium disabled:opacity-50"
                         >
                           <option value="user">User</option>
                           <option value="moderator">Moderator</option>
@@ -164,7 +164,7 @@ export default function UserManagementPage() {
                           type="button"
                           disabled={isSelf}
                           onClick={() => handleUpdate(u, { is_active: !u.is_active })}
-                          className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                          className="rounded-lg border border-[#D8D3C8] px-3 py-1 text-xs font-semibold text-zinc-700 hover:bg-[#FAF9F6] disabled:opacity-40"
                         >
                           {u.is_active ? 'Suspend' : 'Reactivate'}
                         </button>

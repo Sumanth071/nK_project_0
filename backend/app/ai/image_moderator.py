@@ -112,7 +112,35 @@ def _strip_json_fences(raw: str) -> str:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
         cleaned = re.sub(r"\s*```$", "", cleaned)
-    return cleaned.strip()
+    cleaned = cleaned.strip()
+    if not cleaned.startswith("{"):
+        match = re.search(r"\{[\s\S]*\}", cleaned)
+        if match:
+            return match.group(0)
+    return cleaned
+
+
+def _gemini_vision_safety_settings(types_mod) -> list:
+    categories = [
+        types_mod.HarmCategory.HARM_CATEGORY_HARASSMENT,
+        types_mod.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+        types_mod.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+        types_mod.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+        types_mod.HarmCategory.HARM_CATEGORY_CIVIC_INTEGRITY,
+    ]
+    return [
+        types_mod.SafetySetting(category=cat, threshold=types_mod.HarmBlockThreshold.BLOCK_NONE)
+        for cat in categories
+    ]
+
+
+def _gemini_vision_candidates(preferred: str) -> List[str]:
+    candidates = [preferred.strip(), "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    seen: List[str] = []
+    for m in candidates:
+        if m and m not in seen:
+            seen.append(m)
+    return seen
 
 
 def validate_and_prepare_image(image_bytes: bytes, filename: str) -> ValidatedImage:
@@ -223,39 +251,51 @@ class ImageModerator:
         api_key: str,
         model_name: str,
     ) -> VisionModerationOutput:
-        try:
-            from google import genai
-            from google.genai import types
+        from google import genai
+        from google.genai import types
 
-            client = genai.Client(api_key=api_key)
-            prompt = "Inspect this image for safety, toxicity, hate symbols, threats, NSFW/obscenity, and visible text."
-            if context_text and context_text.strip():
-                prompt += f"\nAssociated user caption/context: {context_text.strip()}"
+        client = genai.Client(api_key=api_key.strip())
+        prompt = "Inspect this image for safety, toxicity, hate symbols, threats, NSFW/obscenity, and visible text."
+        if context_text and context_text.strip():
+            prompt += f"\nAssociated user caption/context: {context_text.strip()}"
 
-            image_part = types.Part.from_bytes(
-                data=image.raw_bytes,
-                mime_type=image.mime_type,
-            )
+        image_part = types.Part.from_bytes(
+            data=image.raw_bytes,
+            mime_type=image.mime_type,
+        )
+        safety_settings = _gemini_vision_safety_settings(types)
+        last_error = "Gemini vision moderation returned an empty response."
 
-            response = await client.aio.models.generate_content(
-                model=model_name,
-                contents=[image_part, prompt],
-                config=types.GenerateContentConfig(
-                    system_instruction=VISION_SYSTEM_PROMPT,
-                    temperature=0.1,
-                    response_mime_type="application/json",
-                ),
-            )
-            raw_json = (response.text or "").strip()
-            return self._parse_vision_json(raw_json, provider="gemini", model=model_name)
-        except Exception as exc:
-            logger.error("Gemini vision moderation failed: %s", exc)
-            return VisionModerationOutput(
-                vision_available=False,
-                provider="gemini",
-                model=model_name,
-                error=f"Gemini vision moderation failed: {exc}",
-            )
+        for candidate_model in _gemini_vision_candidates(model_name):
+            try:
+                response = await client.aio.models.generate_content(
+                    model=candidate_model,
+                    contents=[image_part, prompt],
+                    config=types.GenerateContentConfig(
+                        system_instruction=VISION_SYSTEM_PROMPT,
+                        temperature=0.1,
+                        response_mime_type="application/json",
+                        safety_settings=safety_settings,
+                    ),
+                )
+                raw_json = (getattr(response, "text", "") or "").strip()
+                parsed = self._parse_vision_json(raw_json, provider="gemini", model=candidate_model)
+                if parsed.vision_available:
+                    return parsed
+                last_error = parsed.error or last_error
+            except Exception as exc:
+                last_error = f"Gemini vision moderation failed ({candidate_model}): {exc}"
+                logger.warning("Gemini vision attempt failed on %s: %s", candidate_model, exc)
+                err_lower = str(exc).lower()
+                if "api_key_invalid" in err_lower or "api key not valid" in err_lower or "401" in err_lower:
+                    break
+
+        return VisionModerationOutput(
+            vision_available=False,
+            provider="gemini",
+            model=model_name,
+            error=last_error,
+        )
 
     async def _analyze_openai(
         self,

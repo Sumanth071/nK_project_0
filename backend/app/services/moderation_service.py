@@ -207,13 +207,16 @@ async def analyze_image_and_persist(
 
         if text_explanation and text_explanation.available:
             summary_prefix = f"{vision_res.visual_summary} " if vision_res.visual_summary else ""
+            human_prefix = f"{vision_res.visual_summary} " if vision_res.visual_summary else ""
             explanation = ExplanationResult(
                 available=True,
                 method=f"multimodal-{text_explanation.method}",
                 summary=f"{summary_prefix}{text_explanation.summary or ''}".strip(),
+                human_explanation=f"{human_prefix}{text_explanation.human_explanation or text_explanation.summary or ''}".strip(),
                 target_category=top_category,
                 tokens=text_explanation.tokens,
                 influential_words=text_explanation.influential_words,
+                sentences=text_explanation.sentences,
             )
         elif vision_res.vision_available:
             cue_tokens = [

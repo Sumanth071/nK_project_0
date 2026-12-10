@@ -14,6 +14,13 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (config.data instanceof FormData) {
+    if (typeof config.headers.delete === 'function') {
+      config.headers.delete('Content-Type');
+    } else {
+      delete config.headers['Content-Type'];
+    }
+  }
   return config;
 });
 
@@ -39,10 +46,7 @@ export const authApi = {
 
 export const moderationApi = {
   analyze: (data) => api.post('/moderation/analyze', data),
-  analyzeImage: (formData) =>
-    api.post('/moderation/analyze-image', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+  analyzeImage: (formData) => api.post('/moderation/analyze-image', formData),
   predict: (data) => api.post('/moderation/predict', data),
   explain: (data) => api.post('/moderation/explain', data),
   regenerateExplanation: (id) => api.post(`/moderation/records/${id}/explain`),
@@ -69,6 +73,9 @@ export const adminApi = {
   updateUser: (userId, data) => api.patch(`/admin/users/${userId}`, data),
   auditLogs: (params) => api.get('/admin/audit-logs', { params }),
   analytics: () => api.get('/admin/analytics'),
+  getAiSettings: () => api.get('/admin/ai-settings'),
+  updateAiSettings: (data) => api.put('/admin/ai-settings', data),
+  testAiConnections: () => api.post('/admin/ai-settings/test'),
 };
 
 export const systemApi = {

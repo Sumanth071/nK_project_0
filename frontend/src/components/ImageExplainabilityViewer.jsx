@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, FileSearch, ShieldAlert, CheckCircle2, AlertTriangle, Image as ImageIcon } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  FileSearch,
+  ShieldAlert,
+  CheckCircle2,
+  AlertTriangle,
+  Image as ImageIcon,
+  Copy,
+  Check,
+} from 'lucide-react';
 
 const REGION_STYLES = {
   safe: {
@@ -9,7 +19,7 @@ const REGION_STYLES = {
   },
   concerning: {
     border: 'border-amber-400 bg-amber-400/20',
-    badge: 'bg-amber-500 text-white',
+    badge: 'bg-amber-600 text-white',
     pill: 'border-amber-300 bg-amber-50 text-amber-900',
   },
   harmful: {
@@ -21,16 +31,17 @@ const REGION_STYLES = {
 
 const VISUAL_CATEGORY_LABELS = [
   { key: 'nsfw_adult', label: 'NSFW / Adult', color: '#E11D48' },
-  { key: 'graphic_violence', label: 'Graphic Violence', color: '#F97316' },
-  { key: 'hate_symbols', label: 'Hate Symbols', color: '#D946EF' },
-  { key: 'harassment_memes', label: 'Harassment / Memes', color: '#F59E0B' },
-  { key: 'weapons_threat', label: 'Weapons / Threat', color: '#EF4444' },
-  { key: 'safe_content', label: 'Safe Visual Signal', color: '#10B981' },
+  { key: 'graphic_violence', label: 'Graphic Violence', color: '#EA580C' },
+  { key: 'hate_symbols', label: 'Hate Symbols', color: '#BE185D' },
+  { key: 'harassment_memes', label: 'Harassment / Memes', color: '#D97706' },
+  { key: 'weapons_threat', label: 'Weapons / Threat', color: '#DC2626' },
+  { key: 'safe_content', label: 'Safe Visual Signal', color: '#059669' },
 ];
 
 export default function ImageExplainabilityViewer({ imageData }) {
   const [showBoxes, setShowBoxes] = useState(true);
   const [activeRegionIdx, setActiveRegionIdx] = useState(null);
+  const [copiedOcr, setCopiedOcr] = useState(false);
 
   if (!imageData) return null;
 
@@ -38,17 +49,27 @@ export default function ImageExplainabilityViewer({ imageData }) {
   const cues = imageData.visual_cues || [];
   const visualCategories = imageData.visual_categories || {};
 
+  const copyOcr = () => {
+    if (!imageData.extracted_text) return;
+    navigator.clipboard.writeText(imageData.extracted_text);
+    setCopiedOcr(true);
+    setTimeout(() => setCopiedOcr(false), 1600);
+  };
+
   return (
     <div className="saas-card p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-navy-900 flex items-center gap-2">
-            <ImageIcon className="h-4 w-4 text-cyan-600" />
-            Visual Image Inspection & XAI Regions
+          <h2 className="text-base font-bold text-zinc-900 flex items-center gap-2">
+            <ImageIcon className="h-4 w-4 text-teal-700" />
+            Visual Safety Inspection & Highlighted Regions
           </h2>
-          <p className="text-xs text-slate-500">
-            {imageData.filename} • {imageData.width}×{imageData.height}px • {(imageData.size_bytes / 1024).toFixed(1)} KB
-            {imageData.vision_model ? ` • ${imageData.vision_provider} (${imageData.vision_model})` : ''}
+          <p className="text-xs text-zinc-500">
+            {imageData.filename} • {imageData.width}×{imageData.height}px •{' '}
+            {(imageData.size_bytes / 1024).toFixed(1)} KB
+            {imageData.vision_model
+              ? ` • ${imageData.vision_provider} (${imageData.vision_model})`
+              : ''}
           </p>
         </div>
 
@@ -59,25 +80,25 @@ export default function ImageExplainabilityViewer({ imageData }) {
             className="btn-secondary py-1.5 px-3 text-xs"
           >
             {showBoxes ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            {showBoxes ? 'Hide XAI Boxes' : `Show XAI Boxes (${regions.length})`}
+            {showBoxes ? 'Hide Region Boxes' : `Show Region Boxes (${regions.length})`}
           </button>
         )}
       </div>
 
       {!imageData.vision_available && imageData.vision_error && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
           <div>
-            <p className="font-bold">Vision Model Unavailable</p>
-            <p className="mt-0.5">{imageData.vision_error}</p>
+            <p className="font-bold">Cloud Vision Model Unavailable</p>
+            <p className="mt-0.5 text-amber-900">{imageData.vision_error}</p>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Image Frame + XAI Bounding Boxes */}
+        {/* Image Frame + Bounding Boxes */}
         <div className="lg:col-span-6 space-y-3">
-          <div className="relative overflow-hidden rounded-2xl border border-indigo-200 bg-navy-950 flex items-center justify-center">
+          <div className="relative overflow-hidden rounded-2xl border border-[#E6E2DA] bg-zinc-950 flex items-center justify-center">
             {imageData.thumbnail_base64 ? (
               <div className="relative inline-block w-full">
                 <img
@@ -103,7 +124,9 @@ export default function ImageExplainabilityViewer({ imageData }) {
                         }}
                         title={`${reg.label} (${Math.round(reg.confidence * 100)}%): ${reg.reason}`}
                         className={`absolute rounded-lg border-2 transition-all ${style.border} ${
-                          isFocused ? 'ring-2 ring-white shadow-lg z-20' : 'z-10 hover:ring-2 hover:ring-white/80'
+                          isFocused
+                            ? 'ring-2 ring-white shadow-lg z-20'
+                            : 'z-10 hover:ring-2 hover:ring-white/80'
                         }`}
                       >
                         <span
@@ -116,23 +139,23 @@ export default function ImageExplainabilityViewer({ imageData }) {
                   })}
               </div>
             ) : (
-              <div className="py-16 text-xs text-slate-400">Preview unavailable</div>
+              <div className="py-16 text-xs text-zinc-400">Preview unavailable</div>
             )}
           </div>
 
           {activeRegionIdx !== null && regions[activeRegionIdx] && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs">
-              <p className="font-bold text-navy-900">
-                Selected Region: {regions[activeRegionIdx].label} ({Math.round(regions[activeRegionIdx].confidence * 100)}%)
+            <div className="rounded-xl border border-teal-200 bg-[#F0FDFA] p-3 text-xs">
+              <p className="font-bold text-zinc-900">
+                {regions[activeRegionIdx].label} ({Math.round(regions[activeRegionIdx].confidence * 100)}%)
               </p>
-              <p className="mt-1 text-slate-700">{regions[activeRegionIdx].reason}</p>
+              <p className="mt-1 text-zinc-700">{regions[activeRegionIdx].reason}</p>
             </div>
           )}
 
           {regions.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Localized Visual Regions
+              <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Detected Image Regions
               </p>
               <div className="flex flex-wrap gap-2">
                 {regions.map((reg, idx) => {
@@ -143,7 +166,7 @@ export default function ImageExplainabilityViewer({ imageData }) {
                       type="button"
                       onClick={() => setActiveRegionIdx(activeRegionIdx === idx ? null : idx)}
                       className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${st.pill} ${
-                        activeRegionIdx === idx ? 'ring-2 ring-indigo-500' : ''
+                        activeRegionIdx === idx ? 'ring-2 ring-teal-600' : ''
                       }`}
                     >
                       {reg.label} ({Math.round(reg.confidence * 100)}%)
@@ -158,29 +181,34 @@ export default function ImageExplainabilityViewer({ imageData }) {
         {/* Visual Categories, Cues & OCR */}
         <div className="lg:col-span-6 space-y-4">
           {imageData.visual_summary && (
-            <div className="rounded-xl border border-cyan-200 bg-gradient-to-r from-cyan-50/80 to-indigo-50/80 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-cyan-800">
-                Multimodal Vision Summary
+            <div className="rounded-2xl border border-teal-200 bg-[#F0FDFA] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">
+                What the Vision AI Sees
               </p>
-              <p className="mt-1 text-sm text-slate-800">{imageData.visual_summary}</p>
+              <p className="mt-1 text-sm leading-relaxed text-zinc-900">
+                {imageData.visual_summary}
+              </p>
             </div>
           )}
 
           {Object.keys(visualCategories).length > 0 && (
             <div className="space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Visual Safety Dimensions
+              <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Visual Safety Categories
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {VISUAL_CATEGORY_LABELS.map((cat) => {
-                  const pct = Math.round((Number(visualCategories[cat.key] || 0) * 100) * 10) / 10;
+                  const pct = Math.round(Number(visualCategories[cat.key] || 0) * 100 * 10) / 10;
                   return (
-                    <div key={cat.key} className="rounded-xl border border-indigo-100 bg-slate-50/70 p-2.5">
+                    <div
+                      key={cat.key}
+                      className="rounded-xl border border-[#E6E2DA] bg-[#FAF9F6] p-2.5"
+                    >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-slate-700">{cat.label}</span>
-                        <span className="font-bold text-navy-900">{pct}%</span>
+                        <span className="font-semibold text-zinc-700">{cat.label}</span>
+                        <span className="font-bold text-zinc-900">{pct}%</span>
                       </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
                         <div
                           className="h-full rounded-full"
                           style={{ width: `${Math.min(100, pct)}%`, backgroundColor: cat.color }}
@@ -195,8 +223,8 @@ export default function ImageExplainabilityViewer({ imageData }) {
 
           {cues.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Visual Attribution Cues
+              <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Visual Signals Found
               </p>
               <div className="space-y-2">
                 {cues.map((cue, idx) => {
@@ -229,11 +257,21 @@ export default function ImageExplainabilityViewer({ imageData }) {
           )}
 
           {imageData.extracted_text && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800">
-                <FileSearch className="h-3.5 w-3.5" /> Extracted Image Text (OCR)
-              </p>
-              <p className="mt-1.5 text-sm font-medium text-slate-900 whitespace-pre-wrap">
+            <div className="rounded-xl border border-[#E6E2DA] bg-[#FAF9F6] p-3.5">
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-700">
+                  <FileSearch className="h-3.5 w-3.5 text-teal-700" /> Text Read Inside Image (OCR)
+                </p>
+                <button
+                  type="button"
+                  onClick={copyOcr}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D8D3C8] bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 hover:bg-stone-100"
+                >
+                  {copiedOcr ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                  {copiedOcr ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <p className="mt-2 text-sm font-medium text-zinc-900 whitespace-pre-wrap">
                 {imageData.extracted_text}
               </p>
             </div>

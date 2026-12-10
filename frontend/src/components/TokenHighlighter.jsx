@@ -1,26 +1,60 @@
 import React, { useState } from 'react';
-import { AlertCircle, Sparkles, RefreshCw, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  MessageSquareQuote,
+  RefreshCw,
+  Loader2,
+  AlignLeft,
+  BarChart2,
+  CheckCircle2,
+  AlertTriangle,
+  ShieldAlert,
+} from 'lucide-react';
 
-const INDICATOR_CLASSES = {
-  safe: 'bg-gradient-to-b from-emerald-50 to-teal-50 text-emerald-800 border-emerald-200 hover:border-emerald-400 hover:shadow-sm',
-  concerning: 'bg-gradient-to-b from-amber-50 to-orange-100/80 text-amber-900 border-amber-300 hover:border-amber-500 hover:shadow-sm',
-  harmful: 'bg-gradient-to-b from-rose-100 to-pink-100 text-rose-900 border-rose-300 font-semibold hover:border-rose-500 hover:shadow-sm',
+const INLINE_WORD_STYLES = {
+  safe: 'text-zinc-800 hover:bg-emerald-50 hover:text-emerald-900 border-b border-transparent hover:border-emerald-300',
+  concerning:
+    'bg-amber-100/80 text-amber-950 border-b-2 border-amber-500 font-medium hover:bg-amber-200/80',
+  harmful:
+    'bg-rose-100 text-rose-950 border-b-2 border-rose-500 font-bold hover:bg-rose-200/80',
+};
+
+const SENTENCE_STYLES = {
+  safe: {
+    border: 'border-l-emerald-500 border-[#E6E2DA] bg-[#FAF9F6]',
+    badge: 'bg-emerald-100 text-emerald-800',
+    icon: CheckCircle2,
+    label: 'Safe',
+  },
+  concerning: {
+    border: 'border-l-amber-500 border-amber-200 bg-amber-50/50',
+    badge: 'bg-amber-100 text-amber-900',
+    icon: AlertTriangle,
+    label: 'Watch',
+  },
+  harmful: {
+    border: 'border-l-rose-500 border-rose-200 bg-rose-50/50',
+    badge: 'bg-rose-100 text-rose-900',
+    icon: ShieldAlert,
+    label: 'Harmful',
+  },
 };
 
 export default function TokenHighlighter({ explanation, onRegenerate, regenerating = false }) {
   const [selectedIdx, setSelectedIdx] = useState(null);
+  const [viewMode, setViewMode] = useState('prose'); // 'prose' | 'bars'
 
   if (!explanation || !explanation.available) {
     return (
-      <div className="rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50/70 p-4 text-sm text-amber-900">
+      <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-sm text-amber-900">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
-              <p className="font-bold">Explainability Not Yet Generated</p>
+              <p className="font-bold">Sentence Explanation Not Yet Generated</p>
               <p className="mt-0.5 text-xs text-amber-800">
                 {explanation?.reason ||
-                  'Token attribution data could not be generated for this prediction.'}
+                  'Word and sentence attribution data could not be generated for this record.'}
               </p>
             </div>
           </div>
@@ -33,11 +67,11 @@ export default function TokenHighlighter({ explanation, onRegenerate, regenerati
             >
               {regenerating ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating...
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Explaining...
                 </>
               ) : (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5" /> Generate Explanation Now
+                  <RefreshCw className="h-3.5 w-3.5" /> Explain This Now
                 </>
               )}
             </button>
@@ -48,87 +82,201 @@ export default function TokenHighlighter({ explanation, onRegenerate, regenerati
   }
 
   const tokens = explanation.tokens || [];
+  const sentences = explanation.sentences || [];
   const activeToken = selectedIdx !== null ? tokens[selectedIdx] : null;
+  const sortedDrivers = [...tokens]
+    .filter((t) => t.score > 0.05)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
+
+  const plainEnglishSummary = explanation.human_explanation || explanation.summary;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-indigo-700 font-semibold">
-            <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-            {explanation.method}
-          </span>
-          {explanation.target_category && (
-            <span className="rounded-full bg-cyan-50 border border-cyan-200 px-2.5 py-0.5 text-cyan-800 font-semibold capitalize">
-              Target: {explanation.target_category.replace(/_/g, ' ')}
-            </span>
-          )}
+    <div className="space-y-5">
+      {/* Plain-English Sentence Narrative */}
+      {plainEnglishSummary && (
+        <div className="rounded-2xl border border-teal-200 bg-[#F0FDFA] p-4">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white">
+              <MessageSquareQuote className="h-4 w-4" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">
+                Plain-English Explanation
+              </p>
+              <p className="text-sm font-medium leading-relaxed text-zinc-900">
+                {plainEnglishSummary}
+              </p>
+              <p className="text-[11px] text-teal-800/80">
+                Engine: <span className="font-mono">{explanation.method}</span>
+                {explanation.target_category
+                  ? ` • Primary dimension: ${explanation.target_category.replace(/_/g, ' ')}`
+                  : ''}
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-3 text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5 text-emerald-700">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-sm" /> Safe
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-amber-700">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-sm" /> Concerning
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-rose-700">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-sm" /> Harmful
-          </span>
-        </div>
-      </div>
+      )}
 
-      <div className="rounded-xl border border-indigo-100 bg-gradient-to-br from-slate-50 via-indigo-50/30 to-cyan-50/30 p-4 leading-relaxed">
-        <div className="flex flex-wrap gap-1.5">
-          {tokens.map((tok, idx) => (
-            <button
-              key={`${tok.word}-${idx}`}
-              type="button"
-              onClick={() => setSelectedIdx(selectedIdx === idx ? null : idx)}
-              title={`Attribution score: ${Number(tok.score || 0).toFixed(3)} (${tok.indicator})`}
-              className={`inline-block rounded-lg border px-2.5 py-1 text-sm transition ${
-                INDICATOR_CLASSES[tok.indicator] || INDICATOR_CLASSES.safe
-              } ${selectedIdx === idx ? 'ring-2 ring-indigo-500 ring-offset-1' : ''}`}
-            >
-              {tok.word}
-            </button>
-          ))}
+      {/* Sentence-by-Sentence Breakdown */}
+      {sentences.length > 0 && (
+        <div className="space-y-2.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+            Sentence-by-Sentence Breakdown ({sentences.length})
+          </p>
+          <div className="space-y-2">
+            {sentences.map((sent) => {
+              const st = SENTENCE_STYLES[sent.indicator] || SENTENCE_STYLES.safe;
+              const Icon = st.icon;
+              return (
+                <div
+                  key={sent.index}
+                  className={`rounded-xl border border-l-4 p-3.5 transition ${st.border}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-zinc-500">
+                        S{sent.index}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${st.badge}`}
+                      >
+                        <Icon className="h-3 w-3" /> {st.label} •{' '}
+                        {sent.top_category.replace(/_/g, ' ')} ({Math.round(sent.score * 100)}%)
+                      </span>
+                    </div>
+                    {sent.key_words?.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {sent.key_words.map((kw, i) => (
+                          <span
+                            key={i}
+                            className="rounded-md border border-rose-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-rose-800"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm font-medium text-zinc-900">“{sent.text}”</p>
+                  <p className="mt-1 text-xs text-zinc-600">{sent.reason}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
+      )}
+
+      {/* Word Attribution Controls & View */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 text-emerald-700">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Safe / Neutral
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-amber-700">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Concerning
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-rose-700">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Harmful Driver
+            </span>
+          </div>
+
+          <div className="inline-flex rounded-xl border border-[#D8D3C8] bg-[#FAF9F6] p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('prose')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                viewMode === 'prose' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <AlignLeft className="h-3.5 w-3.5" /> Reading View
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('bars')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                viewMode === 'bars' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <BarChart2 className="h-3.5 w-3.5" /> Impact Bars
+            </button>
+          </div>
+        </div>
+
+        {viewMode === 'prose' ? (
+          <div className="rounded-2xl border border-[#E6E2DA] bg-[#FAF9F6] p-5">
+            <p className="text-base leading-8 text-zinc-900">
+              {tokens.map((tok, idx) => (
+                <React.Fragment key={`${tok.word}-${idx}`}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIdx(selectedIdx === idx ? null : idx)}
+                    title={`Impact: ${(Number(tok.score || 0) * 100).toFixed(1)}% (${tok.indicator})`}
+                    className={`inline rounded px-1 py-0.5 text-left transition ${
+                      INLINE_WORD_STYLES[tok.indicator] || INLINE_WORD_STYLES.safe
+                    } ${selectedIdx === idx ? 'ring-2 ring-teal-600 ring-offset-1' : ''}`}
+                  >
+                    {tok.word}
+                  </button>{' '}
+                </React.Fragment>
+              ))}
+            </p>
+            <p className="mt-3 text-[11px] text-zinc-500">
+              Click any word above to inspect its exact model attribution weight.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[#E6E2DA] bg-[#FAF9F6] p-4 space-y-2.5">
+            {sortedDrivers.length === 0 ? (
+              <p className="text-xs text-zinc-600 py-2">
+                No words contributed positively to toxicity—every token in this message is neutral or respectful.
+              </p>
+            ) : (
+              sortedDrivers.map((tok, idx) => {
+                const pct = Math.min(100, Math.max(2, Math.round(tok.score * 100)));
+                const barColor =
+                  tok.indicator === 'harmful'
+                    ? 'bg-rose-500'
+                    : tok.indicator === 'concerning'
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500';
+                return (
+                  <div key={`${tok.word}-${idx}`} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-zinc-900">“{tok.word}”</span>
+                      <span className="font-mono text-zinc-600">
+                        +{pct}% ({tok.indicator})
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200">
+                      <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
 
         {activeToken && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-white/90 px-3 py-2 text-xs">
-            <span className="font-semibold text-navy-900">
-              Selected Token: <code className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">{activeToken.word}</code>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-white px-4 py-2.5 text-xs shadow-sm">
+            <span className="font-semibold text-zinc-900">
+              Inspecting word:{' '}
+              <code className="rounded bg-[#EFECE6] px-2 py-0.5 font-mono text-zinc-900">
+                {activeToken.word}
+              </code>
             </span>
-            <span className="text-slate-600">
-              Attribution Weight: <strong>{Number(activeToken.score || 0).toFixed(4)}</strong> • Classification:{' '}
-              <strong className="capitalize">{activeToken.indicator}</strong>
+            <span className="text-zinc-600">
+              {activeToken.score > 0
+                ? `Increases risk score (weight ${(activeToken.score * 100).toFixed(1)}%)`
+                : `Reduces or stays neutral on toxicity (${(activeToken.score * 100).toFixed(1)}%)`}
+              {' • '}
+              <strong className="capitalize text-zinc-900">{activeToken.indicator}</strong>
             </span>
           </div>
         )}
       </div>
-
-      {explanation.summary && (
-        <div className="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50/90 via-violet-50/70 to-cyan-50/70 p-3.5 text-sm text-navy-900">
-          <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-            Explanation Summary
-          </p>
-          <p className="mt-1 text-slate-700">{explanation.summary}</p>
-        </div>
-      )}
-
-      {explanation.influential_words?.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-600">Top Influential Drivers:</span>
-          {explanation.influential_words.map((w, i) => (
-            <span
-              key={`${w}-${i}`}
-              className="rounded-lg border border-rose-300 bg-gradient-to-r from-rose-50 to-pink-50 px-2.5 py-0.5 text-xs font-bold text-rose-800 shadow-sm"
-            >
-              {w}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

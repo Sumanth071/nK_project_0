@@ -64,28 +64,28 @@ export default function ProfileSettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold gradient-title">Profile Settings</h1>
-          <p className="text-sm text-slate-500">Manage your identity, language, and credentials.</p>
+          <h1 className="text-2xl font-extrabold text-zinc-900">Preferences</h1>
+          <p className="text-sm text-zinc-500">Manage your identity, language, and password.</p>
         </div>
         <RoleBadge role={user?.role} />
       </div>
 
       <form onSubmit={handleProfileSave} className="saas-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-navy-900">Account Details</h2>
+        <h2 className="text-base font-bold text-zinc-900">Account Details</h2>
         {profileErr && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
             {profileErr}
           </div>
         )}
         {profileMsg && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
             {profileMsg}
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-600">Full Name</label>
+            <label className="block text-xs font-bold uppercase text-zinc-600">Full Name</label>
             <input
               type="text"
               value={fullName}
@@ -95,18 +95,18 @@ export default function ProfileSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-600">Email</label>
+            <label className="block text-xs font-bold uppercase text-zinc-600">Email</label>
             <input
               type="email"
               value={user?.email || ''}
               disabled
-              className="input-field mt-1.5 bg-slate-100 text-slate-500"
+              className="input-field mt-1.5 bg-[#FAF9F6] text-zinc-500"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase text-slate-600">
+          <label className="block text-xs font-bold uppercase text-zinc-600">
             Preferred Language
           </label>
           <select
@@ -127,21 +127,21 @@ export default function ProfileSettingsPage() {
       </form>
 
       <form onSubmit={handlePasswordChange} className="saas-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-navy-900">Security & Password</h2>
+        <h2 className="text-base font-bold text-zinc-900">Security & Password</h2>
         {pwErr && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
             {pwErr}
           </div>
         )}
         {pwMsg && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
             {pwMsg}
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-600">
+            <label className="block text-xs font-bold uppercase text-zinc-600">
               Current Password
             </label>
             <input
@@ -153,7 +153,7 @@ export default function ProfileSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-600">
+            <label className="block text-xs font-bold uppercase text-zinc-600">
               New Password
             </label>
             <input
@@ -165,7 +165,7 @@ export default function ProfileSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-600">
+            <label className="block text-xs font-bold uppercase text-zinc-600">
               Confirm Password
             </label>
             <input

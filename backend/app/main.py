@@ -73,6 +73,11 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["System"])
     async def health_check():
+        current_settings = get_settings()
+        llm_configured = (
+            (current_settings.LLM_PROVIDER == "gemini" and bool((current_settings.GEMINI_API_KEY or "").strip()))
+            or (current_settings.LLM_PROVIDER == "openai" and bool((current_settings.OPENAI_API_KEY or "").strip()))
+        )
         return {
             "status": "ok" if db_manager.connected else "degraded",
             "database": {
@@ -85,6 +90,10 @@ def create_app() -> FastAPI:
                 "detoxify_error": toxicity_engine.load_error,
                 "electra_loaded": toxicity_engine.electra_model is not None,
                 "electra_model": toxicity_engine.electra_name,
+                "llm_provider": current_settings.LLM_PROVIDER,
+                "llm_configured": llm_configured,
+                "vision_configured": llm_configured,
+                "explainability_enabled": current_settings.ENABLE_EXPLAINABILITY,
             },
         }
 

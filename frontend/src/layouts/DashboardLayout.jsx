@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -15,15 +15,23 @@ import {
   Menu,
   X,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { RoleBadge } from '../components/StatusBadge';
+import { systemApi } from '../services/api';
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [health, setHealth] = useState(null);
+
+  useEffect(() => {
+    systemApi
+      .health()
+      .then((res) => setHealth(res.data))
+      .catch(() => {});
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -34,67 +42,73 @@ export default function DashboardLayout() {
     {
       label: 'Workspace',
       items: [
-        { to: '/dashboard', label: 'User Dashboard', icon: LayoutDashboard },
+        { to: '/dashboard', label: 'Home Overview', icon: LayoutDashboard },
         { to: '/analyze', label: 'Moderation Studio', icon: ScanText },
-        { to: '/history', label: 'Moderation History', icon: History },
+        { to: '/history', label: 'Submission History', icon: History },
       ],
     },
   ];
 
   if (user?.role === 'moderator' || user?.role === 'admin') {
     navSections.push({
-      label: 'Moderation',
-      items: [{ to: '/moderator', label: 'Moderator Queue', icon: UserCheck }],
+      label: 'Human Review',
+      items: [{ to: '/moderator', label: 'Review Queue', icon: UserCheck }],
     });
   }
 
   if (user?.role === 'admin') {
     navSections.push({
-      label: 'Administration',
+      label: 'Governance',
       items: [
-        { to: '/admin', label: 'Admin Overview', icon: ShieldAlert },
-        { to: '/admin/users', label: 'User Management', icon: Users },
-        { to: '/admin/policies', label: 'Policy Engine', icon: Sliders },
-        { to: '/admin/analytics', label: 'Analytics & Logs', icon: BarChart3 },
+        { to: '/admin', label: 'Control Plane & AI', icon: ShieldAlert },
+        { to: '/admin/users', label: 'Team & Roles', icon: Users },
+        { to: '/admin/policies', label: 'Policy Rules', icon: Sliders },
+        { to: '/admin/analytics', label: 'Analytics & Audit', icon: BarChart3 },
       ],
     });
   }
 
   navSections.push({
     label: 'Account',
-    items: [{ to: '/settings', label: 'Profile Settings', icon: Settings }],
+    items: [{ to: '/settings', label: 'Preferences', icon: Settings }],
   });
 
-  const SidebarContent = () => (
-    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#090B1E] via-[#0F1638] to-[#1A133C] text-slate-200">
-      <div className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-indigo-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-10 -left-20 h-48 w-48 rounded-full bg-cyan-500/15 blur-3xl" />
+  const initials = (user?.full_name || user?.email || 'U')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
 
-      <div className="relative flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/30">
+  const SidebarContent = () => (
+    <div className="flex h-full flex-col border-r border-[#E6E2DA] bg-[#FAF8F4] text-zinc-800">
+      <div className="flex items-center justify-between border-b border-[#E6E2DA] px-5 py-4">
+        <Link to="/" className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <span className="block text-base font-extrabold tracking-tight text-white">SafeText AI</span>
-            <span className="block text-[11px] font-semibold bg-gradient-to-r from-cyan-300 to-violet-300 bg-clip-text text-transparent">
-              Multimodal Trust & XAI
+            <span className="block text-base font-extrabold tracking-tight text-zinc-900">
+              SafeText
+            </span>
+            <span className="block text-[11px] font-medium text-teal-700">
+              Human Trust Studio
             </span>
           </div>
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="rounded-lg p-1 text-slate-400 hover:bg-white/10 lg:hidden"
+          className="rounded-lg p-1 text-zinc-500 hover:bg-stone-200/60 lg:hidden"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <nav className="relative flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3.5 py-5">
         {navSections.map((section) => (
           <div key={section.label}>
-            <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-indigo-300/70">
+            <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               {section.label}
             </p>
             <div className="mt-2 space-y-1">
@@ -107,10 +121,10 @@ export default function DashboardLayout() {
                     end={item.to === '/admin' || item.to === '/moderator'}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                      `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
                         isActive
-                          ? 'bg-gradient-to-r from-violet-600 via-indigo-600 to-cyan-600 text-white shadow-lg shadow-indigo-500/25'
-                          : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                          ? 'bg-zinc-900 text-white shadow-sm'
+                          : 'text-zinc-600 hover:bg-[#EFECE6] hover:text-zinc-900'
                       }`
                     }
                   >
@@ -124,18 +138,25 @@ export default function DashboardLayout() {
         ))}
       </nav>
 
-      <div className="relative border-t border-white/10 p-4">
-        <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-3">
-          <p className="truncate text-sm font-semibold text-white">{user?.full_name}</p>
-          <p className="truncate text-xs text-indigo-200/70">{user?.email}</p>
-          <div className="mt-2.5 flex items-center justify-between">
+      <div className="border-t border-[#E6E2DA] p-4">
+        <div className="rounded-2xl border border-[#E6E2DA] bg-white p-3.5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 border border-teal-200 text-xs font-extrabold text-teal-800">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-zinc-900">{user?.full_name}</p>
+              <p className="truncate text-xs text-zinc-500">{user?.email}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-stone-100 pt-2.5">
             <RoleBadge role={user?.role} />
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white transition"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-500 hover:bg-stone-100 hover:text-zinc-900 transition"
             >
-              <LogOut className="h-3.5 w-3.5" /> Logout
+              <LogOut className="h-3.5 w-3.5" /> Sign out
             </button>
           </div>
         </div>
@@ -143,8 +164,11 @@ export default function DashboardLayout() {
     </div>
   );
 
+  const genaiReady = health?.ai?.llm_configured;
+  const detoxifyReady = health?.ai?.detoxify_loaded;
+
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-[#F7F5F0]">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">
@@ -155,7 +179,10 @@ export default function DashboardLayout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-navy-950/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div
+            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
           <div className="relative z-10 w-64">
             <SidebarContent />
           </div>
@@ -164,33 +191,52 @@ export default function DashboardLayout() {
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-indigo-100/90 bg-white/75 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E6E2DA] bg-[#FAF8F4]/90 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg border border-indigo-200 p-2 text-slate-700 hover:bg-indigo-50 lg:hidden"
+              className="rounded-xl border border-[#D8D3C8] bg-white p-2 text-zinc-700 hover:bg-stone-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Detoxify + Vision XAI
+            <div className="hidden sm:flex items-center gap-2.5">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                  detoxifyReady
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    detoxifyReady ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                {detoxifyReady ? 'Toxicity AI Ready' : 'AI Warming Up'}
               </span>
-              <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-                Explainable Text & Image Moderation
-              </span>
+              {health && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                    genaiReady
+                      ? 'border-teal-200 bg-teal-50 text-teal-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                  }`}
+                >
+                  {genaiReady
+                    ? `Vision & Rewrite: ${health.ai.llm_provider}`
+                    : 'GenAI Key Needed'}
+                </span>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
             <Link to="/analyze?mode=image" className="btn-secondary py-2 text-xs">
-              <ImagePlus className="h-3.5 w-3.5 text-cyan-600" /> Image Scan
+              <ImagePlus className="h-3.5 w-3.5 text-teal-700" /> Check Image
             </Link>
             <Link to="/analyze" className="btn-primary py-2 text-xs">
-              <ScanText className="h-3.5 w-3.5" /> Analyze Text
+              <ScanText className="h-3.5 w-3.5" /> Check Text
             </Link>
           </div>
         </header>

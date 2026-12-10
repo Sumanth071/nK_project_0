@@ -1,3 +1,4 @@
+import io
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -5,12 +6,15 @@ from typing import Any, Dict, List, Optional
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
+from PIL import Image
 
+from app.ai.image_moderator import image_moderator, validate_and_prepare_image
+from app.ai.rewriter import respectful_rewriter
 from app.ai.toxicity import toxicity_engine
-from app.config import get_settings
+from app.config import get_settings, update_env_settings
 from app.database import get_db
 from app.middleware.auth import require_roles, serialize_user
-from app.models.schemas import TOXICITY_CATEGORIES, UserAdminUpdate, UserOut
+from app.models.schemas import TOXICITY_CATEGORIES, AISettingsUpdate, UserAdminUpdate, UserOut
 from app.services.audit import log_audit_event
 
 router = APIRouter(prefix="/admin", tags=["Admin & Analytics"])
@@ -240,4 +244,106 @@ async def get_admin_analytics(
             "vision_provider": settings.LLM_PROVIDER,
             "vision_configured": llm_configured,
         },
+    }
+
+
+def _mask_key(raw: str) -> str:
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return ""
+    if len(cleaned) <= 10:
+        return "*" * len(cleaned)
+    return f"{cleaned[:6]}...{cleaned[-4:]}"
+
+
+def _serialize_ai_settings(settings) -> Dict[str, Any]:
+    gem_key = (settings.GEMINI_API_KEY or "").strip()
+    oai_key = (settings.OPENAI_API_KEY or "").strip()
+    return {
+        "llm_provider": settings.LLM_PROVIDER,
+        "gemini_configured": bool(gem_key),
+        "gemini_key_preview": _mask_key(gem_key),
+        "gemini_model": settings.GEMINI_MODEL,
+        "openai_configured": bool(oai_key),
+        "openai_key_preview": _mask_key(oai_key),
+        "openai_model": settings.OPENAI_MODEL,
+        "enable_explainability": settings.ENABLE_EXPLAINABILITY,
+        "explainability_method": settings.EXPLAINABILITY_METHOD,
+        "detoxify_loaded": toxicity_engine.loaded,
+        "electra_loaded": toxicity_engine.electra_model is not None,
+    }
+
+
+@router.get("/ai-settings")
+async def get_ai_settings(
+    current_user: dict = Depends(require_roles(["admin"])),
+) -> Dict[str, Any]:
+    return _serialize_ai_settings(get_settings())
+
+
+@router.put("/ai-settings")
+async def update_ai_settings(
+    payload: AISettingsUpdate,
+    current_user: dict = Depends(require_roles(["admin"])),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+) -> Dict[str, Any]:
+    updates: Dict[str, str] = {}
+    if payload.llm_provider is not None:
+        updates["LLM_PROVIDER"] = payload.llm_provider
+    if payload.gemini_api_key is not None and payload.gemini_api_key.strip():
+        updates["GEMINI_API_KEY"] = payload.gemini_api_key.strip()
+    if payload.gemini_model is not None and payload.gemini_model.strip():
+        updates["GEMINI_MODEL"] = payload.gemini_model.strip()
+    if payload.openai_api_key is not None and payload.openai_api_key.strip():
+        updates["OPENAI_API_KEY"] = payload.openai_api_key.strip()
+    if payload.openai_model is not None and payload.openai_model.strip():
+        updates["OPENAI_MODEL"] = payload.openai_model.strip()
+    if payload.enable_explainability is not None:
+        updates["ENABLE_EXPLAINABILITY"] = "true" if payload.enable_explainability else "false"
+    if payload.explainability_method is not None:
+        updates["EXPLAINABILITY_METHOD"] = payload.explainability_method
+
+    new_settings = update_env_settings(updates) if updates else get_settings()
+
+    await log_audit_event(
+        db,
+        actor_id=current_user["id"],
+        actor_role=current_user["role"],
+        action="AI_SETTINGS_UPDATED",
+        target_type="system",
+        target_id="ai_config",
+        metadata={
+            "updated_keys": [k for k in updates.keys() if "KEY" not in k],
+            "api_key_rotated": any("KEY" in k for k in updates.keys()),
+            "llm_provider": new_settings.LLM_PROVIDER,
+        },
+    )
+    return _serialize_ai_settings(new_settings)
+
+
+@router.post("/ai-settings/test")
+async def test_ai_connections(
+    current_user: dict = Depends(require_roles(["admin"])),
+) -> Dict[str, Any]:
+    """Run live diagnostics for Respectful Rewrite GenAI and Multimodal Image Vision."""
+    rewrite_res = await respectful_rewriter.rewrite("You are awful and incompetent.")
+
+    buf = io.BytesIO()
+    Image.new("RGB", (120, 80), color=(240, 245, 250)).save(buf, format="PNG")
+    probe_img = validate_and_prepare_image(buf.getvalue(), "health_probe.png")
+    vision_res = await image_moderator.analyze(probe_img, context_text=None)
+
+    return {
+        "detoxify_ok": toxicity_engine.loaded,
+        "electra_ok": toxicity_engine.electra_model is not None,
+        "rewrite_ok": rewrite_res.available,
+        "rewrite_provider": rewrite_res.provider,
+        "rewrite_model": rewrite_res.model,
+        "rewrite_sample": rewrite_res.rewritten_text,
+        "rewrite_error": rewrite_res.error,
+        "vision_ok": vision_res.vision_available,
+        "vision_provider": vision_res.provider,
+        "vision_model": vision_res.model,
+        "vision_summary": vision_res.visual_summary,
+        "vision_error": vision_res.error,
     }

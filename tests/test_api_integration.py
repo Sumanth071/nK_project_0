@@ -43,12 +43,23 @@ async def test_auth_rbac_and_policy_workflow(api_client, monkeypatch):
     assert admin_login.status_code == 200
     admin_token = admin_login.json()["access_token"]
 
-    # 4. Admin can list users and update active policy
+    # 4. Admin can list users, inspect AI settings, and update active policy
     users_res = await api_client.get(
         "/api/v1/admin/users", headers={"Authorization": f"Bearer {admin_token}"}
     )
     assert users_res.status_code == 200
     assert len(users_res.json()) >= 4
+
+    ai_cfg_denied = await api_client.get(
+        "/api/v1/admin/ai-settings", headers={"Authorization": f"Bearer {user_token}"}
+    )
+    assert ai_cfg_denied.status_code == 403
+
+    ai_cfg = await api_client.get(
+        "/api/v1/admin/ai-settings", headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert ai_cfg.status_code == 200
+    assert "llm_provider" in ai_cfg.json()
 
     policy_res = await api_client.get(
         "/api/v1/policies/active", headers={"Authorization": f"Bearer {admin_token}"}

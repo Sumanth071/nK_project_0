@@ -39,13 +39,11 @@ export default function ModerationHistoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold gradient-title">Moderation History</h1>
-          <p className="text-sm text-slate-500">
-            Audit all text & image submissions, XAI attribution drivers, decisions, and rewrites.
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-extrabold text-zinc-900">Submission History</h1>
+        <p className="text-sm text-zinc-500">
+          Review all checked text & images, key drivers, policy verdicts, and rewrites.
+        </p>
       </div>
 
       <div className="saas-card p-4 flex flex-wrap items-center justify-between gap-4">
@@ -58,8 +56,8 @@ export default function ModerationHistoryPage() {
                 onClick={() => setDecisionFilter(dec)}
                 className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                   decisionFilter === dec
-                    ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow'
-                    : 'bg-indigo-50/70 text-slate-600 hover:bg-indigo-100'
+                    ? 'bg-zinc-900 text-white'
+                    : 'bg-[#FAF9F6] border border-[#E6E2DA] text-zinc-600 hover:text-zinc-900'
                 }`}
               >
                 {dec}
@@ -67,7 +65,7 @@ export default function ModerationHistoryPage() {
             ))}
           </div>
 
-          <div className="h-5 w-px bg-indigo-100 hidden sm:block" />
+          <div className="h-5 w-px bg-[#E6E2DA] hidden sm:block" />
 
           <div className="flex gap-1.5">
             {[
@@ -81,8 +79,8 @@ export default function ModerationHistoryPage() {
                 onClick={() => setTypeFilter(t.key)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                   typeFilter === t.key
-                    ? 'bg-cyan-600 text-white shadow'
-                    : 'bg-cyan-50/70 text-cyan-800 hover:bg-cyan-100'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-[#FAF9F6] border border-[#E6E2DA] text-zinc-700 hover:border-teal-600'
                 }`}
               >
                 {t.label}
@@ -93,7 +91,7 @@ export default function ModerationHistoryPage() {
 
         <form onSubmit={handleSearch} className="flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-indigo-400" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               value={search}
@@ -116,29 +114,29 @@ export default function ModerationHistoryPage() {
 
       <div className="saas-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-indigo-100 text-sm">
-            <thead className="bg-indigo-50/50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+          <table className="min-w-full divide-y divide-[#E6E2DA] text-sm">
+            <thead className="bg-[#FAF9F6] text-left text-xs font-bold uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-6 py-3">Type</th>
                 <th className="px-6 py-3">Content</th>
                 <th className="px-6 py-3">Top Risk</th>
-                <th className="px-6 py-3">XAI Drivers</th>
+                <th className="px-6 py-3">Key Drivers</th>
                 <th className="px-6 py-3">Decision</th>
-                <th className="px-6 py-3">Review Status</th>
+                <th className="px-6 py-3">Status</th>
                 <th className="px-6 py-3">Date</th>
                 <th className="px-6 py-3 text-right">Inspect</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-indigo-50 bg-white">
+            <tbody className="divide-y divide-stone-100 bg-white">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-10 text-center text-slate-500">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-indigo-600" />
+                  <td colSpan={8} className="px-6 py-10 text-center text-zinc-500">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-teal-700" />
                   </td>
                 </tr>
               ) : records.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-10 text-center text-slate-500">
+                  <td colSpan={8} className="px-6 py-10 text-center text-zinc-500">
                     No moderation records matched your filter.
                   </td>
                 </tr>
@@ -146,23 +144,23 @@ export default function ModerationHistoryPage() {
                 records.map((rec) => {
                   const drivers = rec.explanation?.influential_words || [];
                   return (
-                    <tr key={rec.id} className="hover:bg-indigo-50/40 transition">
+                    <tr key={rec.id} className="hover:bg-[#FAF9F6] transition">
                       <td className="px-6 py-3.5">
                         <ContentTypeBadge type={rec.content_type} />
                       </td>
-                      <td className="max-w-xs px-6 py-3.5 font-medium text-slate-800">
+                      <td className="max-w-xs px-6 py-3.5 font-medium text-zinc-800">
                         <div className="flex items-center gap-2.5">
                           {rec.content_type === 'image' && rec.image_data?.thumbnail_base64 && (
                             <img
                               src={rec.image_data.thumbnail_base64}
                               alt="thumb"
-                              className="h-9 w-9 rounded-lg object-cover border border-indigo-200 shrink-0"
+                              className="h-9 w-9 rounded-lg object-cover border border-[#E6E2DA] shrink-0"
                             />
                           )}
                           <span className="truncate">{rec.original_text}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-3.5 text-xs font-bold text-navy-900 capitalize">
+                      <td className="px-6 py-3.5 text-xs font-bold text-zinc-900 capitalize">
                         {rec.top_category.replace(/_/g, ' ')} ({(rec.max_score * 100).toFixed(1)}%)
                       </td>
                       <td className="px-6 py-3.5 text-xs">
@@ -180,7 +178,7 @@ export default function ModerationHistoryPage() {
                             </div>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-                              <Sparkles className="h-3 w-3" /> Safe tokens
+                              <Sparkles className="h-3 w-3" /> Safe tone
                             </span>
                           )
                         ) : (
@@ -193,13 +191,13 @@ export default function ModerationHistoryPage() {
                       <td className="px-6 py-3.5">
                         <ReviewStatusBadge status={rec.status} />
                       </td>
-                      <td className="px-6 py-3.5 text-xs text-slate-500">
+                      <td className="px-6 py-3.5 text-xs text-zinc-500">
                         {new Date(rec.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-3.5 text-right">
                         <Link
                           to={`/results/${rec.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-500"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
                         >
                           Results <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>

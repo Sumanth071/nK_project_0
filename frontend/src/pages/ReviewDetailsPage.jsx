@@ -58,7 +58,7 @@ export default function ReviewDetailsPage() {
     setError('');
     setSuccess('');
     if (comment.trim().length < 2) {
-      setError('Please provide a moderator comment explaining your decision.');
+      setError('Please provide a moderator note explaining your decision.');
       return;
     }
     setSubmitting(true);
@@ -81,8 +81,8 @@ export default function ReviewDetailsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center gap-2 text-slate-500">
-        <Loader2 className="h-5 w-5 animate-spin text-indigo-600" /> Loading review item...
+      <div className="flex h-64 items-center justify-center gap-2 text-zinc-500">
+        <Loader2 className="h-5 w-5 animate-spin text-teal-700" /> Loading review case...
       </div>
     );
   }
@@ -92,7 +92,7 @@ export default function ReviewDetailsPage() {
       <div className="saas-card p-6 text-center space-y-3">
         <p className="text-sm font-semibold text-rose-700">{error || 'Record not found'}</p>
         <Link to="/moderator" className="btn-secondary">
-          Back to Moderator Queue
+          Back to Review Queue
         </Link>
       </div>
     );
@@ -112,12 +112,12 @@ export default function ReviewDetailsPage() {
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-extrabold gradient-title">
-                Human Review Case #{record.id.slice(-8)}
+              <h1 className="text-xl font-extrabold text-zinc-900">
+                Review Case <span className="font-mono text-base">#{record.id.slice(-8)}</span>
               </h1>
               <ContentTypeBadge type={record.content_type} />
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-500">
               Submitted by {record.user_name || record.user_id} • Policy v{record.policy_version}
             </p>
           </div>
@@ -134,7 +134,7 @@ export default function ReviewDetailsPage() {
         </div>
       )}
       {success && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {success}
         </div>
       )}
@@ -146,7 +146,7 @@ export default function ReviewDetailsPage() {
           )}
 
           <div className="saas-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-navy-900">Explainable AI Evidence</h2>
+            <h2 className="text-base font-bold text-zinc-900">Sentence & Word Evidence</h2>
             <TokenHighlighter
               explanation={record.explanation}
               onRegenerate={handleRegenerateExplanation}
@@ -155,7 +155,7 @@ export default function ReviewDetailsPage() {
           </div>
 
           <div className="saas-card p-6 space-y-4">
-            <h2 className="text-base font-bold text-navy-900">Multi-Label Toxicity Scores</h2>
+            <h2 className="text-base font-bold text-zinc-900">Toxicity Scores</h2>
             <ToxicityScoreChart scores={record.scores} />
           </div>
 
@@ -171,17 +171,32 @@ export default function ReviewDetailsPage() {
 
         {/* Moderator Action Panel */}
         <div className="space-y-6 lg:col-span-4">
-          <form onSubmit={handleSubmitReview} className="saas-card p-6 space-y-4 border-t-4 border-t-indigo-600">
-            <h2 className="text-base font-bold text-navy-900">Moderator Decision</h2>
-            <p className="text-xs text-slate-500">
-              Approve, flag, or block this content. Your review also trains future model calibration.
+          <form onSubmit={handleSubmitReview} className="saas-card p-6 space-y-4 border-t-4 border-t-teal-700">
+            <h2 className="text-base font-bold text-zinc-900">Human Decision</h2>
+            <p className="text-xs text-zinc-500">
+              Approve, flag, or block this content. Your review also feeds model agreement telemetry.
             </p>
 
             <div className="grid grid-cols-3 gap-2">
               {[
-                { key: 'APPROVED', label: 'Approve', icon: CheckCircle2, active: 'border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm' },
-                { key: 'FLAGGED', label: 'Flag', icon: AlertTriangle, active: 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm' },
-                { key: 'BLOCKED', label: 'Block', icon: ShieldBan, active: 'border-rose-500 bg-rose-50 text-rose-800 shadow-sm' },
+                {
+                  key: 'APPROVED',
+                  label: 'Approve',
+                  icon: CheckCircle2,
+                  active: 'border-emerald-600 bg-emerald-50 text-emerald-900',
+                },
+                {
+                  key: 'FLAGGED',
+                  label: 'Flag',
+                  icon: AlertTriangle,
+                  active: 'border-amber-500 bg-amber-50 text-amber-900',
+                },
+                {
+                  key: 'BLOCKED',
+                  label: 'Block',
+                  icon: ShieldBan,
+                  active: 'border-rose-600 bg-rose-50 text-rose-900',
+                },
               ].map((opt) => {
                 const Icon = opt.icon;
                 const isSelected = decision === opt.key;
@@ -191,7 +206,9 @@ export default function ReviewDetailsPage() {
                     type="button"
                     onClick={() => setDecision(opt.key)}
                     className={`flex flex-col items-center gap-1 rounded-xl border p-2.5 text-xs font-bold transition ${
-                      isSelected ? opt.active : 'border-indigo-100 bg-white text-slate-600 hover:bg-indigo-50/40'
+                      isSelected
+                        ? opt.active
+                        : 'border-[#E6E2DA] bg-[#FAF9F6] text-zinc-600 hover:bg-stone-100'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -202,14 +219,14 @@ export default function ReviewDetailsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
                 Review Notes
               </label>
               <textarea
                 rows={4}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Explain why you approved, upheld, or overrode the AI prediction..."
+                placeholder="Explain why you approved, upheld, or overrode the AI verdict..."
                 className="input-field mt-1.5"
                 required
               />
@@ -218,7 +235,7 @@ export default function ReviewDetailsPage() {
             <button type="submit" disabled={submitting} className="btn-primary w-full">
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Saving Review...
+                  <Loader2 className="h-4 w-4 animate-spin" /> Saving Decision...
                 </>
               ) : (
                 'Submit Review Decision'
@@ -228,21 +245,24 @@ export default function ReviewDetailsPage() {
 
           <div className="saas-card p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <History className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-navy-900">Review Audit History</h2>
+              <History className="h-4 w-4 text-teal-700" />
+              <h2 className="text-sm font-bold text-zinc-900">Review Audit Trail</h2>
             </div>
             {history.length === 0 ? (
-              <p className="text-xs text-slate-500">No human reviews logged yet.</p>
+              <p className="text-xs text-zinc-500">No human reviews logged yet.</p>
             ) : (
               <div className="space-y-3">
                 {history.map((h) => (
-                  <div key={h.id} className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 text-xs">
-                    <div className="flex items-center justify-between font-bold text-navy-900">
+                  <div
+                    key={h.id}
+                    className="rounded-xl border border-[#E6E2DA] bg-[#FAF9F6] p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between font-bold text-zinc-900">
                       <span>{h.moderator_name || 'Moderator'}</span>
                       <span>{h.final_decision}</span>
                     </div>
-                    <p className="mt-1 text-slate-600">{h.comment}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-zinc-600">{h.comment}</p>
+                    <p className="mt-1 text-[11px] text-zinc-400">
                       {h.previous_decision} → {h.final_decision} •{' '}
                       {new Date(h.reviewed_at).toLocaleString()}
                     </p>

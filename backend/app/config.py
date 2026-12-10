@@ -1,9 +1,10 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE_PATH = BACKEND_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -36,7 +37,7 @@ class Settings(BaseSettings):
     SEED_DEMO_DATA: bool = True
 
     model_config = SettingsConfigDict(
-        env_file=str(BACKEND_DIR / ".env"),
+        env_file=str(ENV_FILE_PATH),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -49,3 +50,37 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def reload_settings() -> Settings:
+    """Clear cached settings and reload fresh values from backend/.env."""
+    get_settings.cache_clear()
+    return get_settings()
+
+
+def update_env_settings(updates: Dict[str, str]) -> Settings:
+    """Persist runtime configuration updates into backend/.env and reload Settings."""
+    lines: List[str] = []
+    if ENV_FILE_PATH.exists():
+        lines = ENV_FILE_PATH.read_text(encoding="utf-8").splitlines()
+
+    remaining = dict(updates)
+    new_lines: List[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in line:
+            new_lines.append(line)
+            continue
+        key = line.split("=", 1)[0].strip()
+        if key in remaining:
+            val = remaining.pop(key).replace("\n", "").replace("\r", "").strip()
+            new_lines.append(f"{key}={val}")
+        else:
+            new_lines.append(line)
+
+    for key, val in remaining.items():
+        clean_val = val.replace("\n", "").replace("\r", "").strip()
+        new_lines.append(f"{key}={clean_val}")
+
+    ENV_FILE_PATH.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    return reload_settings()

@@ -24,10 +24,12 @@ import {
 import StatCard from '../components/StatCard';
 import { ContentTypeBadge, DecisionBadge } from '../components/StatusBadge';
 import { moderationApi, extractErrorMessage } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
-const BAR_COLORS = ['#6366F1', '#E11D48', '#D946EF', '#F97316', '#F59E0B', '#06B6D4'];
+const BAR_COLORS = ['#0F766E', '#BE123C', '#B45309', '#DC2626', '#D97706', '#0369A1'];
 
 export default function UserDashboardPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,21 +70,25 @@ export default function UserDashboardPage() {
     }
   };
 
+  const firstName = (user?.full_name || 'there').split(' ')[0];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold gradient-title">User Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            Monitor analyzed text & images, toxicity breakdown, and explainable policy verdicts.
+          <h1 className="text-2xl font-extrabold text-zinc-900">
+            Welcome back, <span className="font-serif italic font-normal text-teal-700">{firstName}</span>
+          </h1>
+          <p className="text-sm text-zinc-500">
+            Check messages or images, inspect sentence-level reasoning, and review past submissions.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Link to="/analyze?mode=image" className="btn-secondary">
-            <ImagePlus className="h-4 w-4 text-cyan-600" /> Image Detection
+            <ImagePlus className="h-4 w-4 text-teal-700" /> Check Image
           </Link>
           <Link to="/analyze" className="btn-primary">
-            <ScanText className="h-4 w-4" /> Full Moderation Studio
+            <ScanText className="h-4 w-4" /> Open Full Studio
           </Link>
         </div>
       </div>
@@ -96,7 +102,7 @@ export default function UserDashboardPage() {
       {/* KPI Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
-          title="Total Analyzed"
+          title="Total Checked"
           value={loading ? '—' : summary?.total_analyzed ?? 0}
           subtitle={
             loading
@@ -104,20 +110,20 @@ export default function UserDashboardPage() {
               : `${summary?.text_analyzed ?? 0} text • ${summary?.image_analyzed ?? 0} image`
           }
           icon={Activity}
-          accent="cyan"
+          accent="brand"
         />
         <StatCard
-          title="Safe Content"
+          title="Approved"
           value={loading ? '—' : summary?.safe_messages ?? 0}
           icon={CheckCircle2}
           accent="emerald"
         />
         <StatCard
-          title="Toxic Content"
+          title="Needs Attention"
           value={loading ? '—' : summary?.toxic_messages ?? 0}
           subtitle="Flagged + Blocked"
           icon={ShieldAlert}
-          accent="brand"
+          accent="navy"
         />
         <StatCard
           title="Flagged"
@@ -138,12 +144,15 @@ export default function UserDashboardPage() {
         <div className="saas-card p-6 lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-navy-900">Quick Text Moderation</h2>
-              <p className="text-xs text-slate-500">
-                Run Detoxify multi-label scoring, Captum XAI, and policy evaluation.
+              <h2 className="text-base font-bold text-zinc-900">Quick Safety Check</h2>
+              <p className="text-xs text-zinc-500">
+                Instant toxicity scoring with sentence-level explanation.
               </p>
             </div>
-            <Link to="/analyze?mode=image" className="text-xs font-bold text-cyan-700 hover:text-cyan-600">
+            <Link
+              to="/analyze?mode=image"
+              className="text-xs font-bold text-teal-700 hover:text-teal-800"
+            >
               Scan Image →
             </Link>
           </div>
@@ -152,18 +161,18 @@ export default function UserDashboardPage() {
               rows={5}
               value={quickText}
               onChange={(e) => setQuickText(e.target.value)}
-              placeholder="Paste a comment, chat message, or user post to inspect..."
+              placeholder="Paste any comment, chat reply, or multi-sentence message to check..."
               className="input-field resize-none"
               required
             />
             <button type="submit" disabled={analyzing || !quickText.trim()} className="btn-primary w-full">
               {analyzing ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Analyzing with AI...
+                  <Loader2 className="h-4 w-4 animate-spin" /> Checking message...
                 </>
               ) : (
                 <>
-                  <ScanText className="h-4 w-4" /> Analyze Message
+                  <ScanText className="h-4 w-4" /> Analyze & Explain
                 </>
               )}
             </button>
@@ -173,19 +182,19 @@ export default function UserDashboardPage() {
         <div className="saas-card p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-navy-900">Toxicity Distribution</h2>
-              <p className="text-xs text-slate-500">Average confidence (%) across your analyzed content</p>
+              <h2 className="text-base font-bold text-zinc-900">Risk Category Overview</h2>
+              <p className="text-xs text-zinc-500">Average confidence (%) across your checked content</p>
             </div>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summary?.category_distribution || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0E7FF" />
-                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6E2DA" />
+                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#52525B' }} />
+                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: '#52525B' }} />
                 <Tooltip
                   formatter={(val) => [`${val}%`, 'Avg Confidence']}
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #C7D2FE' }}
+                  contentStyle={{ borderRadius: '12px', border: '1px solid #E6E2DA' }}
                 />
                 <Bar dataKey="average_score" radius={[8, 8, 0, 0]}>
                   {(summary?.category_distribution || []).map((_, idx) => (
@@ -200,53 +209,53 @@ export default function UserDashboardPage() {
 
       {/* Recent Moderation Activity */}
       <div className="saas-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-indigo-100 bg-gradient-to-r from-indigo-50/50 via-white to-cyan-50/50 px-6 py-4">
-          <h2 className="text-base font-bold text-navy-900">Recent Moderation Activity</h2>
-          <Link to="/history" className="text-xs font-bold text-indigo-700 hover:text-indigo-600">
+        <div className="flex items-center justify-between border-b border-[#E6E2DA] bg-[#FAF9F6] px-6 py-4">
+          <h2 className="text-base font-bold text-zinc-900">Recent Checks</h2>
+          <Link to="/history" className="text-xs font-bold text-teal-700 hover:text-teal-800">
             View Full History →
           </Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-indigo-100 text-sm">
-            <thead className="bg-indigo-50/40 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+          <table className="min-w-full divide-y divide-[#E6E2DA] text-sm">
+            <thead className="bg-[#FAF9F6] text-left text-xs font-bold uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-6 py-3">Type</th>
                 <th className="px-6 py-3">Content Preview</th>
-                <th className="px-6 py-3">Top Category</th>
+                <th className="px-6 py-3">Primary Signal</th>
                 <th className="px-6 py-3">Confidence</th>
                 <th className="px-6 py-3">Decision</th>
                 <th className="px-6 py-3 text-right">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-indigo-50 bg-white">
+            <tbody className="divide-y divide-stone-100 bg-white">
               {(summary?.recent_activity || []).length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
-                    No moderation records yet. Analyze text or an image above!
+                  <td colSpan={6} className="px-6 py-8 text-center text-zinc-500">
+                    No moderation records yet. Check a message or image above to get started.
                   </td>
                 </tr>
               ) : (
                 summary.recent_activity.map((item) => (
-                  <tr key={item.id} className="hover:bg-indigo-50/40 transition">
+                  <tr key={item.id} className="hover:bg-[#FAF9F6] transition">
                     <td className="px-6 py-3.5">
                       <ContentTypeBadge type={item.content_type} />
                     </td>
-                    <td className="max-w-md px-6 py-3.5 font-medium text-slate-800">
+                    <td className="max-w-md px-6 py-3.5 font-medium text-zinc-800">
                       <div className="flex items-center gap-2.5">
                         {item.content_type === 'image' && item.image_data?.thumbnail_base64 && (
                           <img
                             src={item.image_data.thumbnail_base64}
                             alt="thumb"
-                            className="h-8 w-8 rounded-lg object-cover border border-indigo-200 shrink-0"
+                            className="h-8 w-8 rounded-lg object-cover border border-[#E6E2DA] shrink-0"
                           />
                         )}
                         <span className="truncate">{item.original_text}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-3.5 capitalize text-slate-600">
+                    <td className="px-6 py-3.5 capitalize text-zinc-600">
                       {item.top_category.replace('_', ' ')}
                     </td>
-                    <td className="px-6 py-3.5 font-bold text-navy-900">
+                    <td className="px-6 py-3.5 font-bold text-zinc-900">
                       {(item.max_score * 100).toFixed(1)}%
                     </td>
                     <td className="px-6 py-3.5">
@@ -255,7 +264,7 @@ export default function UserDashboardPage() {
                     <td className="px-6 py-3.5 text-right">
                       <Link
                         to={`/results/${item.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-500"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
                       >
                         Inspect <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>

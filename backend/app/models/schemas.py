@@ -119,14 +119,26 @@ class TokenAttribution(BaseModel):
     indicator: IndicatorType
 
 
+class SentenceExplanation(BaseModel):
+    index: int
+    text: str
+    top_category: str
+    score: float
+    indicator: IndicatorType
+    key_words: List[str] = Field(default_factory=list)
+    reason: str
+
+
 class ExplanationResult(BaseModel):
     available: bool
     method: str
     reason: Optional[str] = None
     summary: Optional[str] = None
+    human_explanation: Optional[str] = None
     target_category: Optional[str] = None
     tokens: List[TokenAttribution] = Field(default_factory=list)
     influential_words: List[str] = Field(default_factory=list)
+    sentences: List[SentenceExplanation] = Field(default_factory=list)
 
 
 class LanguageDetectionOut(BaseModel):
@@ -231,3 +243,13 @@ class ModeratorReviewOut(BaseModel):
     final_decision: DecisionType
     comment: str
     reviewed_at: datetime
+
+
+class AISettingsUpdate(BaseModel):
+    llm_provider: Optional[Literal["gemini", "openai", "none"]] = None
+    gemini_api_key: Optional[str] = Field(default=None, max_length=256)
+    gemini_model: Optional[str] = Field(default=None, max_length=100)
+    openai_api_key: Optional[str] = Field(default=None, max_length=256)
+    openai_model: Optional[str] = Field(default=None, max_length=100)
+    enable_explainability: Optional[bool] = None
+    explainability_method: Optional[Literal["captum", "shap"]] = None
