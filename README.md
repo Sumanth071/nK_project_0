@@ -67,5 +67,6 @@ Open `http://localhost:5173`.
 ```
 
 ## Research Paper
+- **IEEE-Style PDF Manuscript:** [docs/research_paper.pdf](docs/research_paper.pdf)
 - **IEEE-Style Manuscript (Markdown):** [docs/research_paper.md](docs/research_paper.md)
 - **IEEE Conference LaTeX Source:** [docs/research_paper.tex](docs/research_paper.tex)
