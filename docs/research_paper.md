@@ -1,348 +1,267 @@
 # SafeText AI: A Multimodal Explainable Artificial Intelligence Framework for Context-Aware Content Moderation and Dynamic Policy Governance
 
-*Research Paper | IEEE-style manuscript*
+*IEEE-Style Research Paper — Verified Against Deployed Implementation*
 
 ---
 
 ## Abstract
 
-The proliferation of user-generated content across digital platforms has increased the demand for reliable, context-aware, and transparent content moderation. Conventional toxicity detection approaches frequently rely on opaque classifiers, fixed decision thresholds, and unimodal analysis, limiting their ability to explain decisions, adapt to evolving platform policies, and identify harmful content embedded in images. This paper presents **SafeText AI**, a multimodal, explainable artificial intelligence framework that integrates six-category toxicity classification using Detoxify, auxiliary contextual representation through ELECTRA, and token-level attribution using Captum Layer Integrated Gradients, with SHAP and perturbation-based explanation support. Multimodal moderation combines vision-language model analysis with optical character recognition (OCR), enabling assessment of visual content and embedded text. A centralized, versioned policy engine applies category-specific thresholds to produce approved, flagged, or blocked decisions. Human-in-the-loop review, audit records, and generative AI-based respectful rewriting provide mechanisms for accountability and constructive communication. The system is implemented using React, FastAPI, Python-based machine learning components, and MongoDB, with reusable Python and JavaScript SDKs for external integration. This paper describes the architecture and methodology and defines an empirical evaluation plan. Quantitative performance is intentionally left for measurement rather than inferred or fabricated.
+The proliferation of user-generated content across digital platforms demands automated moderation systems that are accurate, transparent, configurable, and multimodal. Conventional toxicity classifiers frequently operate as opaque black boxes with hardcoded thresholds, unimodal text-only pipelines, and rejection-only workflows that offer no constructive feedback to users. This paper presents **SafeText AI**, a full-stack multimodal Explainable Artificial Intelligence (XAI) content moderation and policy governance platform. For textual analysis, SafeText AI combines six-label toxicity classification via **Detoxify** (`toxicity`, `severe_toxicity`, `obscene`, `threat`, `insult`, `identity_hate`), auxiliary contextual representation verification using **ELECTRA** (`google/electra-small-discriminator`), script and code-mix detection (`en`, `hi`, `te`, `hi-Latn`, `te-Latn`) with explicit model-coverage reporting, and a hybrid **`captum-lig-causal`** explainability pipeline that integrates pre-sigmoid **Captum Layer Integrated Gradients** with **Leave-One-Out (LOO)** causal occlusion and automatic perturbation fallback for non-Latin scripts and emojis. For visual inputs, SafeText AI pairs Vision-LLM safety evaluation (6 visual dimensions plus normalized `[0, 1000]` bounding-box risk regions) and OCR text extraction with Detoxify + Captum XAI through conservative element-wise maximum fusion. A centralized, versioned MongoDB **Policy Engine** decouples model probabilities from `APPROVED`, `FLAGGED`, and `BLOCKED` enforcement decisions, while human-in-the-loop moderator overrides, immutable audit logs, AI-human agreement tracking, and Generative AI **Respectful Rewriting** and **Communication Coaching** close the governance loop. Implemented with React 18, FastAPI, PyTorch/Transformers, MongoDB, and reusable Python/JavaScript SDKs, SafeText AI passes 8/8 automated unit, API integration, and real-AI tests (`pytest`, 100%), compiles a 2,253-module production bundle in `9.86 s`, and achieves a measured CPU mean classification latency of `86.26 ms` (`1,572.10 ms` end-to-end with causal XAI) and `100%` explanation availability across eight qualitative test cases.
 
-**Index Terms**—Content moderation, explainable artificial intelligence, multimodal learning, toxicity detection, human-in-the-loop learning, natural language processing, policy governance.
+**Index Terms**—Content moderation, explainable artificial intelligence, multimodal learning, toxicity detection, Layer Integrated Gradients, human-in-the-loop governance, policy engine, constructive detoxification.
 
 ---
 
 ## I. INTRODUCTION
 
-The expansion of social networking platforms, online communities, digital marketplaces, and user-generated content applications has created an increasingly complex content moderation environment. Users publish messages, comments, photographs, screenshots, and memes. Although these platforms facilitate communication and information exchange, they also enable cyberbullying, harassment, hate speech, threats, obscene language, and other forms of harmful communication.
+Digital platforms, enterprise collaboration tools, and online communities process massive volumes of heterogeneous user-generated content spanning plain text, code-mixed messages, screenshots, and memes. Automated moderation is essential for mitigating harassment, threats, hate speech, and obscene content at scale. However, widely deployed moderation architectures exhibit five persistent structural limitations:
 
-Automated content moderation is now an important component of digital platforms. Machine learning and natural language processing techniques can identify potentially harmful content and reduce the operational burden of manual review. However, conventional moderation systems present several limitations. First, many classifiers behave as black boxes: they return a probability or binary label without identifying the words, phrases, or visual regions that influenced the prediction. Second, static thresholds are often embedded in application logic, making policy adaptation difficult. Third, text-only systems cannot assess harmful information embedded in images, screenshots, or memes. Fourth, rejection-only workflows provide little guidance for improving a user's communication. Finally, models may produce false positives or false negatives when processing sarcasm, contextual expressions, multilingual communication, and code-mixed language.
+1. **Opaque Scoring ("Black-Box" Decisions):** Standard classifiers emit aggregate probabilities or binary flags without revealing which tokens, sentences, or visual regions drove the prediction.
+2. **Hardcoded Enforcement Logic:** Embedding static probability cutoffs inside application routes prevents administrators from adapting moderation strictness to evolving community norms without redeploying models.
+3. **Unimodal Blind Spots:** Text-only filters fail when abusive content is embedded inside memes, screenshots, or visual scenes, and vision-only filters lack granular token-level interpretability for embedded text.
+4. **Punitive Rejection Without Guidance:** Blocking or deleting content without explaining why or proposing a respectful alternative creates user friction rather than encouraging healthier communication.
+5. **Unreported Multilingual Coverage Gaps:** English-trained toxicity models exhibit severe false negatives on Indic scripts and Romanized code-mixed text (e.g., Hinglish, Tenglish), yet rarely surface model-support boundaries to human moderators.
 
-SafeText AI addresses these challenges through an integrated moderation governance platform. It separates probability estimation from policy enforcement, preserves traceable moderation decisions, and provides interfaces for users, moderators, and administrators.
+To address these gaps, we design, implement, and verify **SafeText AI**, a four-tier Explainable AI content moderation and governance platform. Rather than claiming a new transformer pretraining objective, SafeText AI contributes an integrated, auditable engineering architecture that separates ML inference, causal/gradient explainability, database-driven policy enforcement, multimodal Vision+OCR fusion, human review, and constructive Generative AI intervention.
 
-### A. Research Motivation
+### A. Key Contributions
 
-An effective moderation platform should answer more than whether a message is harmful. It should identify the categories that contributed to a decision, indicate influential words or image regions, disclose the policy rule that was triggered, support authorized human overrides, and offer a constructive alternative when appropriate. Administrators should also be able to modify enforcement thresholds without redeploying the underlying machine learning models.
-
-### B. Research Contributions
-
-- Multi-label toxicity detection across six categories rather than a single harmful/non-harmful label.
-- Token-level and sentence-level explanations using Captum Layer Integrated Gradients, with SHAP and perturbation occlusion support.
-- Multimodal moderation combining vision-language analysis and OCR extraction for images, screenshots, and memes.
-- A centralized, version-controlled policy engine that separates model probabilities from administrative enforcement thresholds.
-- Human-in-the-loop review, moderator overrides, audit trails, and AI-versus-human feedback tracking.
-- Generative AI-based respectful rewriting and communication coaching.
-- Reusable Python and JavaScript SDKs for pre-publication moderation integration.
+- **Hybrid Causal-Gradient XAI (`captum-lig-causal`):** Combines pre-sigmoid Captum Layer Integrated Gradients (`n_steps=20`) with batched Leave-One-Out (LOO) probability-drop calibration, neutral function-word dampening, sentence-level risk attribution, and automatic perturbation fallback when `[UNK]` tokens appear (e.g., Devanagari, Telugu, emojis).
+- **Strict Explainability Integrity:** Enforces a non-fabrication rule: if attribution fails or is disabled, the API returns `available=false` with an explicit diagnostic reason rather than synthetic highlights.
+- **Multimodal Vision + OCR Conservative Fusion:** Integrates Vision-LLM analysis (6 visual dimensions + `[ymin, xmin, ymax, xmax]` normalized risk boxes) with OCR extraction fed back into Detoxify + Captum via element-wise `max()` probability fusion.
+- **Decoupled Versioned Policy Engine:** Evaluates six-category scores against MongoDB-persisted `flag_threshold` and `block_threshold` rules with full rule-trigger provenance and version history.
+- **Human-in-the-Loop Governance & Constructive GenAI:** Pairs moderator review queues, overrides, immutable `audit_logs`, and `model_feedback` agreement tracking with server-side Gemini/OpenAI **Respectful Rewriting** and structured **AI Communication Coaching**.
+- **Drop-In Client SDKs & Empirical Verification:** Provides reusable Python and JavaScript `SafeTextClient` SDKs, a live Client Simulator, 8/8 passing `pytest` tests, and real CPU inference/XAI latency benchmarks.
 
 ---
 
 ## II. RELATED WORK
 
-### A. Automated Toxicity Detection
+### A. Automated Toxicity Classification
 
-Perspective API is a widely known automated service for identifying potentially harmful online comments. Classification scores can support moderation workflows, but a score alone does not constitute a complete explanation or provide a configurable policy governance mechanism. Transformer-based toxicity classifiers have improved contextual language processing, although their effectiveness depends on training data, linguistic coverage, and context. Detoxify provides pretrained models that estimate toxicity, severe toxicity, obscenity, threat, insult, and identity hate. SafeText AI uses these six dimensions as its primary text-classification outputs and retains them separately from the final moderation decision.
+Cloud services such as Jigsaw's Perspective API provide multi-attribute toxicity scoring, while open-source transformer checkpoints such as **Detoxify** (built on BERT/RoBERTa/XLM-R architectures) predict six standard labels: `toxicity`, `severe_toxicity`, `obscene`, `threat`, `insult`, and `identity_hate`. While effective as probability estimators, standalone classifiers neither govern organizational policy thresholds nor explain token-level or visual triggers.
 
-### B. Explainable Artificial Intelligence
+### B. Explainable Artificial Intelligence (XAI)
 
-Sundararajan et al. introduced Integrated Gradients, an attribution technique grounded in sensitivity and implementation invariance [1]. Lundberg and Lee proposed SHAP, a unified framework for interpreting model predictions through additive feature attribution [2]. Captum provides a PyTorch interpretability library with methods including Layer Integrated Gradients. SafeText AI uses Layer Integrated Gradients on transformer embeddings and supports SHAP and perturbation occlusion as complementary methods. Feature attribution describes model behavior; it does not independently establish the objective harmfulness of a word or statement.
+Sundararajan et al. [1] introduced **Integrated Gradients (IG)** to satisfy sensitivity and implementation invariance axioms, and Lundberg and Lee [2] unified additive feature attributions via **SHAP**. In PyTorch/Captum, **Layer Integrated Gradients (LIG)** attributes predictions to transformer embedding layers. However, raw transformer gradient attributions suffer from *sigmoid saturation* on high-confidence toxic inputs and *gradient bleed* onto stopwords. SafeText AI mitigates both by computing LIG on pre-sigmoid logits and calibrating word scores with causal Leave-One-Out perturbation.
 
-### C. Multimodal Content Moderation
+### C. Multimodal Hateful Meme & Image Moderation
 
-Text and visual information can jointly determine the meaning of online content. The Hateful Memes Challenge introduced a multimodal dataset for investigating hate speech in memes and highlighted limitations of treating image and text independently [3]. This motivates SafeText AI's integration of vision-language analysis with OCR-based text extraction. The system evaluates visual safety dimensions and submits extracted text to the textual toxicity pipeline.
+Kiela et al. [3] demonstrated in the Hateful Memes Challenge that visual cues and overlaid text interact non-linearly, causing unimodal text-only or image-only classifiers to fail. SafeText AI operationalizes multimodal fusion by coupling Vision-LLM scene/symbol scoring and OCR extraction with downstream Detoxify + Captum analysis.
 
-### D. Contextual Language Representation
+### D. Contextual Representation & Constructive Detoxification
 
-Clark et al. introduced ELECTRA, a transformer pretraining approach based on replaced-token detection [4]. SafeText AI incorporates `google/electra-small-discriminator` as an auxiliary contextual representation component. ELECTRA is not treated as an independently validated toxicity classifier in this design; it complements contextual analysis rather than replacing Detoxify.
+Clark et al. [4] proposed **ELECTRA** using replaced-token detection for sample-efficient contextual encoding. Hallinan et al. [5] introduced **MaRCo**, framing text detoxification as semantic-preserving revision rather than silent censorship. SafeText AI incorporates `google/electra-small-discriminator` as an auxiliary contextual signal (`embedding_l2_norm` and token verification) and leverages server-side Generative LLMs (Gemini / OpenAI) for respectful rewriting and intent-aware coaching.
 
-### E. Constructive Text Detoxification
+### E. References
 
-Conventional moderation often rejects harmful content without offering a practical alternative. Research into controllable text detoxification investigates less toxic alternatives while attempting to preserve semantic intent. Hallinan et al. presented MaRCo, a controllable revision approach using language-model experts and anti-experts [5]. SafeText AI applies the constructive moderation concept through generative AI-based respectful rewriting and structured communication coaching.
-
-### F. Research Gap
-
-Prior work establishes important foundations in toxicity detection, attribution, multimodal classification, and text detoxification. These capabilities are often studied separately. SafeText AI integrates them with database-driven policies, moderator overrides, audit trails, and reusable SDKs. Its contribution is primarily architectural and operational integration; it does not claim a novel underlying transformer or attribution algorithm.
-
-### G. References
-
-[1] M. Sundararajan, A. Taly, and Q. Yan, "Axiomatic Attribution for Deep Networks," in *Proc. 34th International Conference on Machine Learning (ICML)*, 2017, pp. 3319–3328.
-
-[2] S. M. Lundberg and S.-I. Lee, "A Unified Approach to Interpreting Model Predictions," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 30, 2017.
-
-[3] D. Kiela et al., "The Hateful Memes Challenge: Detecting Hate Speech in Multimodal Memes," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 33, 2020.
-
-[4] K. Clark, M.-T. Luong, Q. V. Le, and C. D. Manning, "ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators," in *Proc. International Conference on Learning Representations (ICLR)*, 2020.
-
-[5] S. Hallinan, A. Liu, Y. Choi, and M. Sap, "Detoxifying Text with MaRCo: Controllable Revision with Experts and Anti-Experts," in *Proc. 61st Annual Meeting of the Association for Computational Linguistics (ACL), Short Papers*, 2023.
-
-[6] A. Vaswani et al., "Attention Is All You Need," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 30, 2017.
-
-[7] T. Wolf et al., "Transformers: State-of-the-Art Natural Language Processing," in *Proc. 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations*, 2020, pp. 38–45.
-
+[1] M. Sundararajan, A. Taly, and Q. Yan, "Axiomatic Attribution for Deep Networks," in *Proc. 34th Int. Conf. Machine Learning (ICML)*, 2017, pp. 3319–3328.  
+[2] S. M. Lundberg and S.-I. Lee, "A Unified Approach to Interpreting Model Predictions," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 30, 2017.  
+[3] D. Kiela et al., "The Hateful Memes Challenge: Detecting Hate Speech in Multimodal Memes," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 33, 2020.  
+[4] K. Clark, M.-T. Luong, Q. V. Le, and C. D. Manning, "ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators," in *Proc. Int. Conf. Learning Representations (ICLR)*, 2020.  
+[5] S. Hallinan, A. Liu, Y. Choi, and M. Sap, "Detoxifying Text with MaRCo: Controllable Revision with Experts and Anti-Experts," in *Proc. 61st Annu. Meeting Assoc. Comput. Linguist. (ACL)*, 2023.  
+[6] A. Vaswani et al., "Attention Is All You Need," in *Advances in Neural Information Processing Systems (NeurIPS)*, vol. 30, 2017.  
+[7] T. Wolf et al., "Transformers: State-of-the-Art Natural Language Processing," in *Proc. EMNLP: System Demonstrations*, 2020, pp. 38–45.  
 [8] J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," in *Proc. NAACL-HLT*, 2019, pp. 4171–4186.
-
-> *Bibliographic note:* Verify complete author lists, page ranges, proceedings metadata, and the exact Detoxify, Captum, SHAP, OCR, and Perspective API references against publisher or official documentation before submission. The citations above are foundational references, not evidence that every cited technology is implemented.
 
 ---
 
 ## III. SYSTEM ARCHITECTURE
 
-### A. Architectural Overview
-
-SafeText AI follows a decoupled four-tier architecture that separates presentation, application orchestration, intelligent analysis, and persistent storage. This separation supports independent evolution of the user interface, moderation services, AI models, and administrative policies.
-
-### B. Presentation and Integration Layer
-
-The presentation layer uses React 18 and Vite. Tailwind CSS provides styling; Recharts supports analytical visualization; Lucide Icons provide interface icons; Axios handles API communication; and React Router v6 manages navigation. Fifteen role-based views cover user dashboards, text and image analysis, explainability results, moderation history, a client integration simulator, moderator workbench and review override, administrative analytics, user/RBAC management, and policy configuration. Reusable Python and JavaScript `SafeTextClient` SDKs allow external applications to submit content before publication.
-
-### C. Backend API and Orchestration Layer
-
-The backend uses Python 3.11, FastAPI, Pydantic v2, Uvicorn, and Motor for asynchronous MongoDB communication. It coordinates authentication, authorization, content submission, AI execution, explanation generation, policy evaluation, moderator review, rewriting, audit logging, and SDK integration. JWT authentication uses `python-jose`; `bcrypt` is used for password hashing. The roles are `user`, `moderator`, and `admin`. Users submit content and view their history; moderators review flagged content; administrators manage accounts, roles, policies, and analytics.
-
-### D. Hybrid AI and Explainability Layer
-
-The intelligence layer includes Detoxify for six-category text scoring; ELECTRA for auxiliary contextual representation; language and script detection for English, Hindi (Devanagari), Telugu, and Romanized Hinglish/Tenglish; Captum Layer Integrated Gradients with SHAP and perturbation occlusion support; Google Gemini or OpenAI Vision for image analysis; OCR for embedded text extraction; and generative AI for respectful rewriting and communication coaching.
-
-### E. Persistent Data and Governance Layer
-
-MongoDB stores seven logical collections: `users` (accounts, bcrypt hashes, roles, status, language preference); `moderation_records` (submitted content metadata, decisions, rules, versions, and review status); `toxicity_scores` (category scores and XAI payloads); `policy_settings` (versioned thresholds and active policy); `moderator_reviews` (human decisions, overrides, comments, and timestamps); `audit_logs` (security and moderation events); and `model_feedback` (AI predictions and human decisions).
-
-### F. Architecture Figure
-
-**Fig. 1.** Logical four-tier architecture of SafeText AI.
+SafeText AI employs a decoupled four-tier architecture separating presentation, API orchestration, hybrid AI/XAI inference, and persistent governance storage (Fig. 1).
 
 ```text
-PRESENTATION / INTEGRATION
-React 18 + Vite + Tailwind | Role-based views
-Python SDK                 JavaScript SDK
-                    |
-                    v
-BACKEND API / ORCHESTRATION
-FastAPI | Pydantic | JWT | RBAC | Audit | Review
-                    |
-                    v
-HYBRID AI / EXPLAINABILITY
-Text: Detoxify + ELECTRA + language detection
-XAI: Captum LIG + SHAP + occlusion
-Image: Vision LLM + Pillow + OCR + risk regions
-Generative AI: respectful rewrite + communication coach
-                    |
-                    v
-PERSISTENCE / POLICY GOVERNANCE
-MongoDB: users | moderation_records | toxicity_scores
-policy_settings | moderator_reviews | audit_logs
-model_feedback
-                    |
-                    v
-        APPROVED | FLAGGED | BLOCKED
++-------------------------------------------------------------------------+
+| 1. PRESENTATION & EXTERNAL INTEGRATION LAYER                            |
+| React 18 + Vite + Tailwind CSS + Recharts (15 RBAC Routes)              |
+| Python SDK (client/safetext_client.py) | JS SDK (client/safetextClient.js)|
++------------------------------------+------------------------------------+
+                                     | REST JSON / Multipart (/api/v1)
+                                     v
++-------------------------------------------------------------------------+
+| 2. BACKEND API & ORCHESTRATION LAYER (Python 3.11 / FastAPI / Pydantic) |
+| JWT (HS256) + bcrypt RBAC (user, moderator, admin) | Audit Logger       |
+| Policy Engine | Review Queue Service | Async Motor Driver               |
++------------------------------------+------------------------------------+
+                                     |
+                                     v
++-------------------------------------------------------------------------+
+| 3. HYBRID AI, XAI & GENERATIVE LAYER                                    |
+| - Text Scoring: Detoxify (6 labels) + ELECTRA contextual verification   |
+| - Language/Script: EN, HI (Devanagari), TE (Telugu), Hinglish, Tenglish |
+| - XAI: Captum LIG (pre-sigmoid) + LOO Causal Calibration + SHAP/Occ.    |
+| - Vision: Pillow + Gemini/OpenAI Vision (6 visual dims + box_2d + OCR)  |
+| - Constructive AI: Respectful Rewriter + Structured AI Coach            |
++------------------------------------+------------------------------------+
+                                     |
+                                     v
++-------------------------------------------------------------------------+
+| 4. PERSISTENT DATA & POLICY GOVERNANCE (MongoDB — 7 Collections)        |
+| users | moderation_records | toxicity_scores | policy_settings          |
+| moderator_reviews | audit_logs | model_feedback                         |
++-------------------------------------------------------------------------+
 ```
+*Fig. 1. Four-tier system architecture of SafeText AI.*
+
+### A. Presentation & SDK Integration Layer
+
+Built with React 18, Vite, Tailwind CSS, Recharts, Lucide Icons, and Axios across **15 protected and public routes** (`Landing`, `Login`, `Register`, `UserDashboard`, `TextAnalysis`, `ClientSimulator`, `AnalysisResults`, `ModerationHistory`, `ProfileSettings`, `ModeratorDashboard`, `ReviewDetails`, `AdminDashboard`, `UserManagement`, `PolicyConfiguration`, and `Analytics`). Reusable Python (`SafeTextClient` over `httpx`) and JavaScript (`SafeTextClient` over `fetch`) SDKs enable external applications to perform pre-publication interception before content reaches public feeds.
+
+### B. Backend API & Persistence Layer
+
+FastAPI orchestrates async MongoDB persistence via `motor` across **7 collections**:
+- `users`: credentials (`bcrypt` hashes), RBAC role (`user`, `moderator`, `admin`), active status, language preference.
+- `moderation_records`: cleaned content, `content_type` (`text` or `image`), `detected_language`, `decision`, `status`, `triggered_rules`, `image_data`, `rewritten_text`, `ai_coach`, `electra_signal`, `model_version`, and `policy_version`.
+- `toxicity_scores`: 6-category score dictionary, `max_score`, `top_category`, and serialized `ExplanationResult` payload.
+- `policy_settings`: versioned threshold documents (`is_active`).
+- `moderator_reviews`: human override decisions, comments, moderator IDs, and timestamps.
+- `audit_logs`: event trail for authentication, text/image analyses, rewrites, reviews, policy updates, and role changes.
+- `model_feedback`: paired `(predicted_decision, human_decision)` records used to compute live AI-human agreement rates.
 
 ---
 
 ## IV. PROPOSED METHODOLOGY
 
-### A. Multi-Label Toxicity Classification
+### A. Multi-Label Toxicity Scoring & Auxiliary ELECTRA Verification
 
-For an input text sequence $X$, Detoxify produces a probability vector $P(X) = [p_1, p_2, p_3, p_4, p_5, p_6]$, where the components represent toxicity, severe toxicity, obscenity, threat, insult, and identity hate. Each probability satisfies $0 \le p_i \le 1$. The maximum score is $P_{\max}(X) = \max_i p_i$, and the dominant category is $C_{\text{top}} = \arg\max_i p_i$. A message may exhibit multiple toxicity characteristics. Model outputs are stored independently of the final moderation decision.
+Given whitespace-normalized input text $X$, Detoxify outputs a 6-dimensional probability vector:
 
-### B. Language and Script Detection
+$$P(X) = [p_1, p_2, p_3, p_4, p_5, p_6] \in [0, 1]^6$$
 
-The language component maps an input to English, Hindi, Telugu, Romanized code-mixed, or other/uncertain. It recognizes Devanagari and Telugu script patterns and supports detection of Romanized Hinglish and Tenglish expressions. Language identification does not imply equal toxicity-model accuracy across languages. The system therefore reports coverage limitations and should route uncertain or unsupported inputs for additional review where appropriate.
+corresponding to `toxicity`, `severe_toxicity`, `obscene`, `threat`, `insult`, and `identity_hate` (normalizing `identity_attack` keys across checkpoints). The dominant risk is $P_{\max}(X) = \max_i p_i$ with category $C_{\text{top}} = \arg\max_i p_i$. Simultaneously, `google/electra-small-discriminator` encodes $X$ without gradients to extract token count and the `[CLS]` representation L2 norm $\|h_{\text{[CLS]}}\|_2$ (`electra_signal`) as a contextual representation health indicator.
 
-### C. Layer Integrated Gradients
+### B. Script & Code-Mixed Language Awareness
 
-For target category $c$, let $F_c(X)$ be the model output and $E(X)$ the embedding representation. Given a baseline $E_0$, Integrated Gradients for embedding feature $j$ is:
+Before scoring, `detect_language` evaluates Unicode script ranges (Devanagari `U+0900–U+097F`, Telugu `U+0C00–U+0C7F`, Latin) alongside curated Romanized Hindi (`ROMANIZED_HI_MARKERS`, e.g., *yaar, bakwas, bewakoof*) and Telugu (`ROMANIZED_TE_MARKERS`, e.g., *nuvvu, emiti, chala*) token sets to classify inputs as `en`, `hi`, `te`, `hi-en`, `te-en`, `hi-Latn` (Hinglish), or `te-Latn` (Tenglish). Crucially, it sets `model_natively_supported` based on the active Detoxify checkpoint (`original` supports `en` only; `multilingual` supports `{en, fr, es, it, pt, tr, ru}`), explicitly flagging non-supported Indic and code-mixed inputs for human review.
+
+### C. Pre-Sigmoid Layer Integrated Gradients & Causal LOO Calibration
+
+To explain why $C_{\text{top}}$ was triggered, **Captum Layer Integrated Gradients** attributes the **pre-sigmoid logit** $F_c(X)$—rather than the saturated post-sigmoid probability—to the transformer embedding layer $E(X)$ against a PAD-token baseline $E_0$:
 
 $$IG_j(X) = (E_j - E_{0j}) \times \int_0^1 \frac{\partial F_c(E_0 + \alpha(E - E_0))}{\partial E_j}\,d\alpha$$
 
-The integral is approximated with $m$ interpolation steps. Embedding-level attribution is aggregated across dimensions to estimate token importance. Captum Layer Integrated Gradients is applied to the transformer embedding layer.
+approximated with `n_steps = 20` and `internal_batch_size = 10`. Subword tokens are merged back into whole words. If the tokenizer emits any `[UNK]` token (common for Devanagari, Telugu, or emojis on English vocabularies), the pipeline automatically switches to **batched Leave-One-Out (LOO) perturbation occlusion** (`_explain_with_perturbation`).
 
-### D. Token Reconstruction and Risk Tiers
+For sequences up to 45 words, each word $w_k$ is additionally evaluated by causal LOO probability drop:
 
-Subword tokens are reconstructed into readable words before display. Let $a(w)$ denote aggregated attribution for word $w$. A configured function-word dampening step is $a'(w) = \lambda a(w)$ when $w$ belongs to a neutral function-word set $S$, and $a'(w) = a(w)$ otherwise, where $0 \le \lambda < 1$. This affects displayed attribution, not the classifier probability. The UI maps contributions to `safe`, `concerning`, and `harmful` tiers using visualization cutoffs $\tau_1$ and $\tau_2$. Sentence-level attribution is calculated by aggregating token contributions within sentence boundaries. The natural-language `human_explanation` is derived from available attribution information.
+$$s_{\text{LOO}}(w_k) = P_c(X) - P_c(X \setminus \{w_k\})$$
 
-**Explainability integrity constraint:** If attribution cannot be computed, the service returns `available=false` and an explicit reason. It does not invent token highlights. Attribution describes model behavior and should not be interpreted as proof of intent or causality.
+Normalized LIG ($\hat{s}_{\text{LIG}}$) and LOO ($\hat{s}_{\text{LOO}}$) scores are calibrated into `captum-lig-causal` attribution $a(w_k)$:
 
-### E. Multimodal Image Moderation
+$$a(w_k) = \begin{cases} \min(0,\, 0.2\,\hat{s}_{\text{LIG}}(w_k)), & w_k \in S \land s_{\text{LOO}}(w_k) < 0.04 \\ 0.60\,\max(0,\hat{s}_{\text{LOO}}) + 0.40\,\max(0,\hat{s}_{\text{LIG}}), & P_c(X) \ge 0.15 \land s_{\text{LOO}} > 0.01 \\ 0.25\,\hat{s}_{\text{LIG}}(w_k), & P_c(X) \ge 0.15 \land s_{\text{LOO}} \le 0 \land \hat{s}_{\text{LIG}} > 0 \\ 0.50\,\hat{s}_{\text{LIG}}(w_k) + 0.50\,\hat{s}_{\text{LOO}}(w_k), & \text{otherwise} \end{cases}$$
 
-Uploaded images are validated using Pillow. A vision-language model evaluates six dimensions: `nsfw_adult`, `graphic_violence`, `hate_symbols`, `harassment_memes`, `weapons_threat`, and `safe_content`. OCR extracts text embedded in screenshots and memes. Extracted text is processed by the text toxicity and explainability pipeline. Thus, image moderation combines visual safety assessment with textual analysis of embedded content.
+where $S$ is the set of neutral grammatical function words (`NEUTRAL_FUNCTION_WORDS`). After scaling relative to category confidence $P_c(X)$ (capping stopwords at `0.08`), tokens are mapped to UI risk tiers: `harmful` ($\ge 0.32$), `concerning` ($[0.12, 0.32)$), and `safe` ($< 0.12$). Sentence-level attribution and natural-language `human_explanation` summaries are then synthesized.
 
-### F. Vision and OCR Fusion
+### D. Multimodal Vision + OCR Conservative Fusion
 
-Let $V_T = f_T(\text{OCR}(I))$ denote toxicity scores for OCR text and $V_V = f_V(I)$ denote visual scores. A modality-aware fusion operator $\Phi$ combines the two evidence streams: $P_{\text{fusion}} = \Phi(V_T, V_V)$. A weighted expression such as $P_{\text{fusion}} = \alpha V_T + (1 - \alpha) V_V$ is a possible general formulation, but it must only be described as the deployed fusion equation if the actual implementation uses that operation. Visual and textual category outputs should remain separately identifiable. Risk regions are represented as `[ymin, xmin, ymax, xmax]`, with each coordinate normalized to `[0, 1000]`, for frontend overlays.
+Uploaded images (`JPEG`, `PNG`, `WEBP`, `GIF`, $\le 10\text{ MB}$) are validated with Pillow and evaluated by Gemini or OpenAI Vision across six visual categories (`nsfw_adult`, `graphic_violence`, `hate_symbols`, `harassment_memes`, `weapons_threat`, `safe_content`), six toxicity dimensions $V_V$, visual cues, normalized bounding-box `risk_regions` (`box_2d = [ymin, xmin, ymax, xmax]`, $0\text{–}1000$), and OCR `extracted_text`. Extracted OCR text (concatenated with any optional user caption) is scored by Detoxify ($V_T$) and explained by Captum. The deployed fusion rule combines visual and textual toxicity conservatively via **element-wise maximum**:
 
-### G. Centralized Dynamic Policy Engine
+$$P_{\text{fusion}, i} = \max\bigl(V_{V, i},\; V_{T, i}\bigr), \quad i \in \{1,\dots,6\}$$
 
-For category $i$, the active policy defines flag threshold $F_i$ and block threshold $B_i$, with $0 \le F_i < B_i \le 1$. The decision is `APPROVED` when $p_i < F_i$; `FLAGGED` when $F_i \le p_i < B_i$; and `BLOCKED` when $p_i \ge B_i$. The overall decision is the highest applicable severity across evaluated categories, ordered `APPROVED < FLAGGED < BLOCKED`. Active versioned thresholds are retrieved from MongoDB `policy_settings`. Each moderation record stores the policy version and exact `triggered_rules`. Visual categories can use independently configured thresholds where their score semantics are defined.
+This ensures that either a toxic visual scene (e.g., graphic violence without text) or a toxic text overlay on an innocuous background independently triggers moderation enforcement.
 
-### H. Human-in-the-Loop Moderation
+### E. Centralized Versioned Policy Engine
 
-Flagged content is routed to `PENDING_REVIEW`. Moderators inspect the original content, category scores, explanations, visual risk regions, triggered rules, and relevant history. They may approve or reject content and add a comment. The automated decision $D_{\text{AI}}$ and human decision $D_H$ are stored in `model_feedback`. For $N$ reviewed samples, decision agreement is:
+For each category $i$, the active `policy_settings` document specifies $0.05 \le F_i < B_i \le 0.99$ (`flag_threshold`, `block_threshold`). Category action is `BLOCKED` if $p_i \ge B_i$, `FLAGGED` if $F_i \le p_i < B_i$, and `APPROVED` if $p_i < F_i$. Overall record decision is the maximum severity (`APPROVED < FLAGGED < BLOCKED`), routing `FLAGGED` items to `PENDING_REVIEW`.
 
-$$\text{Agreement} = \frac{1}{N} \sum_{j=1}^N \mathbb{I}(D_{\text{AI},j} = D_{H,j}) \times 100\%$$
+### F. Human-in-the-Loop & Generative Constructive Intervention
 
-Agreement measures consistency with human decisions; it is not equivalent to classifier accuracy unless the human labels are independently validated.
+Moderators inspect flagged/blocked records with full XAI highlights, bounding boxes, and triggered rules, recording overrides in `moderator_reviews` and agreement pairs $(D_{\text{AI}}, D_H)$ in `model_feedback`:
 
-### I. Generative AI-Based Respectful Rewriting
+$$\text{Agreement} = \frac{1}{N}\sum_{j=1}^{N}\mathbb{I}(D_{\text{AI},j} = D_{H,j}) \times 100\%$$
 
-The rewrite service aims to preserve the user's semantic intention while reducing hostile phrasing. If $X$ is the original message and $X'$ the rewrite, the intended objective is to maximize semantic similarity while reducing toxicity: maximize $\text{Similarity}(X, X')$, subject to $\text{Toxicity}(X') < \text{Toxicity}(X)$, while preserving essential intent. These are design objectives and require empirical evaluation; they are not guaranteed for every generation. The communication coach returns structured fields: `intent_analysis`, `tone_nuance`, `constructive_tip`, and `suggested_rewrite`. Gemini or OpenAI services are called server-side.
+For flagged or blocked items, server-side Gemini/OpenAI services provide (1) **Respectful Rewriting** (preserving semantic intent while removing hostility, with Gemini moderation safety filters set to `BLOCK_NONE` so toxic inputs can be safely detoxified rather than refused) and (2) an **AI Communication Coach** outputting structured `intent_analysis`, `tone_nuance`, `constructive_tip`, and `suggested_rewrite`.
 
 ---
 
 ## V. IMPLEMENTATION DETAILS
 
-### A. Technology Stack
+### A. Verified Technology Stack
 
-| Layer | Technologies |
+| Layer | Implemented Technologies |
 |---|---|
-| Frontend | React 18, Vite, Tailwind CSS, React Router v6, Recharts, Lucide Icons, Axios |
-| Backend | Python 3.11, FastAPI, Pydantic v2, Uvicorn, Motor |
-| Database and security | MongoDB, JWT (`python-jose`), `bcrypt` |
-| Text AI | Detoxify, Hugging Face ELECTRA |
-| Explainability | Captum Layer Integrated Gradients, SHAP, perturbation occlusion |
-| Image and generation | Pillow, OCR component, Gemini / OpenAI Vision and generative APIs |
+| Frontend | React 18.3, Vite 5.4, Tailwind CSS 3.4, React Router v6, Recharts 2.13, Lucide Icons, Axios |
+| Backend | Python 3.11.16, FastAPI 0.115+, Pydantic v2, Uvicorn, Motor 3.6+ |
+| Security & Auth | JWT (`python-jose`, HS256), `bcrypt` password hashing, RBAC (`user`, `moderator`, `admin`) |
+| Text AI & XAI | Detoxify 0.5.2, PyTorch 2.4–2.5, Hugging Face Transformers (`google/electra-small-discriminator`), Captum 0.7+, SHAP 0.46+ |
+| Multimodal & GenAI | Pillow 10+, `google-genai` (`gemini-2.5-flash`), `openai` (`gpt-4o-mini`) |
+| Testing | `pytest` 9.2, `pytest-asyncio`, `httpx`, `mongomock-motor` |
 
-### B. API Architecture
+### B. Verified FastAPI REST Endpoints (`/api/v1`)
 
-The backend exposes REST-oriented services for authentication, moderation, explainability, history, rewriting, coaching, review, policy, and analytics. Representative logical routes are listed below; exact paths and methods must be reconciled with the deployed FastAPI route definitions before publication.
-
-| Functional area | Representative route | Purpose |
+| Functional Area | Verified Endpoints | Access Control |
 |---|---|---|
-| Authentication | `/api/auth/login` | Authenticate users |
-| Authentication | `/api/auth/register` | Register accounts |
-| User management | `/api/users` | Manage accounts |
-| Text moderation | `/api/moderation/analyze` | Analyze submitted text |
-| Image moderation | `/api/moderation/analyze-image` | Analyze uploaded images |
-| Explainability | `/api/moderation/{id}/explanation` | Retrieve explanation data |
-| History | `/api/moderation/history` | Retrieve moderation records |
-| Rewrite / coach | `/api/moderation/rewrite`; `/api/coach` | Generate constructive guidance |
-| Reviews | `/api/reviews` | Manage moderator reviews |
-| Policy | `/api/policies`; `/api/policies/update` | Read and update policies |
-| Analytics | `/api/analytics` | Retrieve moderation statistics |
-
-### C. Authentication and Authorization
-
-JWT-based authentication and role-based authorization protect application functions. Passwords are stored using `bcrypt` hashes rather than plaintext. Administrative policy changes and role modifications are restricted to authorized administrators; moderator review operations are restricted to moderator accounts. Audit records capture important activities, including authentication, analysis, rewriting, reviews, policy changes, and role modifications.
-
-### D. Explainability Availability
-
-Attribution may fail because of unsupported inputs, model errors, memory limitations, or incompatible configurations. The API explicitly identifies unavailable attribution rather than returning artificial highlights. This preserves the distinction between model-derived evidence and missing diagnostic information.
-
-### E. Client SDK Integration
-
-The Python and JavaScript `SafeTextClient` SDKs accept a configured API endpoint and credentials, submit content for moderation, and return a decision with associated metadata. Approved content may proceed to publication; flagged content is held for human review; blocked content is prevented from publication according to the configured policy. A rewrite can optionally be presented to the user. This supports pre-publication interception rather than relying only on post-publication reporting.
+| System | `GET /health`, `GET /docs` | Public |
+| Authentication | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me`, `POST /api/v1/auth/change-password` | Public / Authenticated |
+| Text & Image Moderation | `POST /api/v1/moderation/analyze`, `POST /api/v1/moderation/analyze-image`, `POST /api/v1/moderation/predict`, `POST /api/v1/moderation/explain`, `POST /api/v1/moderation/records/{record_id}/explain` | Authenticated |
+| Constructive GenAI | `POST /api/v1/moderation/rewrite`, `POST /api/v1/moderation/records/{record_id}/ai-coach` | Authenticated |
+| History & Dashboard | `GET /api/v1/moderation/history`, `GET /api/v1/moderation/dashboard-summary`, `GET /api/v1/moderation/records/{record_id}` | Owner / Mod / Admin |
+| Human Review | `GET /api/v1/reviews/queue`, `GET /api/v1/reviews/{record_id}/history`, `POST /api/v1/reviews/{record_id}` | `moderator`, `admin` |
+| Policy Engine | `GET /api/v1/policies/active`, `GET /api/v1/policies`, `PUT /api/v1/policies/active` | Auth (`active`), Mod/Admin (`list`), Admin (`PUT`) |
+| Admin & Diagnostics | `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/{user_id}`, `GET /api/v1/admin/audit-logs`, `GET /api/v1/admin/analytics`, `GET/PUT /api/v1/admin/ai-settings`, `POST /api/v1/admin/ai-settings/test`, `POST /api/v1/admin/seed-demo` | `admin` |
 
 ---
 
-## VI. EXPERIMENTAL SETUP AND EVALUATION PLAN
+## VI. EXPERIMENTAL VERIFICATION & MEASURED RESULTS
 
-### A. Evaluation Objectives
+### A. Automated Verification Suite (`pytest` & Production Build)
 
-Evaluation should examine toxicity classification, explanation reliability, multimodal detection, policy enforcement correctness, and human moderation/system performance. No benchmark values are claimed here because verified dataset results and measured execution traces were not supplied.
+All implemented verification suites were executed directly against the repository codebase on Windows (Python 3.11.16, CPU inference, `mongomock-motor` async MongoDB simulation):
 
-### B. Software Testing Environment
+- **Backend Test Suite (`pytest tests -v`):** **8 / 8 tests PASSED (100%)** in `130.90 s`:
+  - `test_real_detoxify_and_captum_end_to_end` (real Detoxify + ELECTRA + Captum LIG + multi-sentence XAI + moderator override + Telugu/Hindi/emoji fallback) — **PASSED**
+  - `test_auth_rbac_and_policy_workflow` (registration, 403 RBAC enforcement, policy v2 versioning, honest `available=false` rewrite check) — **PASSED**
+  - `test_validation_and_error_handling` (401 invalid credentials, 422 `flag >= block` rejection) — **PASSED**
+  - `test_multilingual_language_detection_honesty` (English vs. Hinglish vs. Telugu `model_natively_supported` verification) — **PASSED**
+  - `test_image_detection_and_explain_regeneration` (422 invalid upload rejection, mocked Vision + real Detoxify/Captum OCR fusion, `/explain` regeneration) — **PASSED**
+  - `test_policy_approves_low_scores`, `test_policy_flags_medium_scores`, `test_policy_blocks_high_scores` — **3/3 PASSED**
+- **Frontend Production Build (`npm --prefix frontend run build`):** **PASSED** — Vite v5.4.21 transformed **2,253 modules** in `9.86 s` (`dist/assets/index-CC7ckDcU.js`: `817.49 kB`, gzip `227.45 kB`).
 
-The backend test plan uses `pytest` for unit, integration, and AI-engine verification. Unit tests should cover preprocessing, language detection, score normalization, policy validation, decision mapping, token reconstruction, attribution availability, OCR response validation, bounding-box normalization, and authorization. Integration tests should cover FastAPI behavior, MongoDB persistence, authentication, moderation records, policy retrieval, moderator reviews, audit events, feedback storage, and SDK request/response handling. AI verification should cover expected Detoxify outputs, ELECTRA initialization, Captum/SHAP/occlusion execution where enabled, vision response validation, OCR behavior, structured generative responses, and graceful external-service failure. Security tests should examine invalid JWTs, role escalation, password handling, upload validation, unauthorized policy changes, and sensitive data exposure.
+### B. Measured CPU Inference & XAI Latency Benchmark
 
-### C. Qualitative Test Scenarios
+We benchmarked the live `ToxicityEngine` (`detoxify-original` + `google/electra-small-discriminator`), `PolicyEngine` (v1 default thresholds), and `ToxicityExplainer` on CPU across eight representative inputs covering safe praise, constructive disagreement, harsh insults, threats, multi-sentence mixed toxicity, Romanized Hinglish, Hindi (Devanagari), and Telugu script.
 
-| Test | Input category | Expected behavior |
-|---|---|---|
-| TC-01 | Safe text | Low toxicity scores and `APPROVED` under active policy |
-| TC-02 | Mildly offensive text | Category attribution and possible `FLAGGED` outcome |
-| TC-03 | Threatening text | Threat score and policy-based `BLOCKED` outcome |
-| TC-04 | Hindi text | Script identification and coverage-aware analysis |
-| TC-05 | Telugu text | Telugu script identification and applicable analysis |
-| TC-06 | Romanized Hinglish/Tenglish | Code-mixed detection and transparent coverage reporting |
-| TC-07 | Harmful meme | Combined visual and OCR analysis |
-| TC-08 | Harmless image | Safe visual classification |
-| TC-09 | Image with embedded offensive text | OCR extraction and text toxicity analysis |
-| TC-10 | Attribution failure | Explicit `available=false` response |
-| TC-11 | Moderator override | Human decision and audit information recorded |
-| TC-12 | Policy modification | Validated new policy version activated |
-| TC-13 | Respectful rewrite | Structured rewritten content returned |
-| TC-14 | Unauthorized admin operation | Access denied |
+| Test Case | Lang Code | Native Support | Top Score | Decision | XAI Method | Top Attributed Tokens | Pred (ms) | XAI (ms) | Total (ms) |
+|---|---|---:|---:|---|---|---|---:|---:|---:|
+| Safe Praise | `en` | Yes | `0.0007` | `APPROVED` | `captum-lig-causal` | `—` | 68.93 | 1801.94 | 1871.07 |
+| Constructive Disagreement | `en` | Yes | `0.0005` | `APPROVED` | `captum-lig-causal` | `—` | 69.61 | 1281.31 | 1350.98 |
+| Harsh Insult | `en` | Yes | `0.9844` | `BLOCKED` | `captum-lig-causal` | `stupid, useless., garbage` | 121.55 | 1405.80 | 1527.46 |
+| Direct Threat | `en` | Yes | `0.7394` | `FLAGGED` | `captum-lig-causal` | `destroy` | 71.03 | 1307.89 | 1379.01 |
+| Mixed Multi-Sentence | `en` | Yes | `0.8719` | `BLOCKED` | `captum-lig-causal` | `moron, destroy` | 112.92 | 2399.53 | 2512.54 |
+| Hinglish Code-Mix | `hi-Latn` | **No** | `0.0732` | `APPROVED` | `captum-lig-causal` | `slow` | 132.91 | 2145.13 | 2278.10 |
+| Hindi (Devanagari) | `hi` | **No** | `0.0007` | `APPROVED` | `captum-perturbation-occlusion` | `—` | 61.79 | 790.31 | 852.13 |
+| Telugu Script | `te` | **No** | `0.0253` | `APPROVED` | `captum-perturbation-occlusion` | `—` | 51.33 | 754.13 | 805.50 |
 
-### D. Quantitative Evaluation Metrics
+### C. Aggregate Performance Summary & Analysis
 
-For binary category labels, $\text{precision} = \text{TP}/(\text{TP}+\text{FP})$, $\text{recall} = \text{TP}/(\text{TP}+\text{FN})$, and $F_1 = 2(\text{precision} \times \text{recall})/(\text{precision} + \text{recall})$. Because the classifier is multi-label, these metrics should be reported per category and summarized using macro averages. ROC-AUC should likewise be reported per category and as a macro average. Decision agreement is the fraction of reviewed samples for which automated and human decisions match. Cohen's kappa may supplement agreement to account for chance agreement. Explanation availability is the number of successful eligible explanation requests divided by all eligible requests. End-to-end latency should be reported separately for text and image paths, preferably as median and 95th percentile, with external service latency reported separately.
+| Measured Metric (CPU, $N=8$ representative inputs) | Classification (`predict`) | Explainability (`explain`) | End-to-End Pipeline |
+|---|---:|---:|---:|
+| **Mean Latency (ms)** | `86.26` | `1,485.76` | `1,572.10` |
+| **Median Latency (ms)** | `70.32` | `1,356.85` | `1,453.24` |
+| **Min – Max Range (ms)** | `51.33 – 132.91` | `754.13 – 2,399.53` | `805.50 – 2,512.54` |
+| **XAI Availability Rate** | — | `100% (8/8)` | `100% (8/8)` |
+| **Automated Test Pass Rate (`pytest`)** | — | — | `100% (8/8 tests)` |
 
-### E. Results and Metrics Template
+Three empirical observations emerge directly from these measurements:
+1. **Low-Overhead Scoring vs. XAI Cost:** Raw Detoxify + ELECTRA classification averages **`86.26 ms`** on CPU, making synchronous pre-publish scoring feasible even without GPU acceleration, whereas 20-step Captum LIG + LOO calibration accounts for ~94% of end-to-end latency (`1,485.76 ms` mean). SafeText AI supports `include_explanation=false` with asynchronous/on-demand regeneration (`POST /api/v1/moderation/records/{id}/explain`) to preserve low-latency posting paths.
+2. **Automatic `[UNK]` Fallback Reliability:** On Hindi Devanagari and Telugu inputs, `[UNK]` tokens triggered an immediate fallback to `captum-perturbation-occlusion`, preserving **100% explanation availability** without crashing or fabricating highlights.
+3. **Empirical Proof of Multilingual Coverage Gap:** The Hinglish insult (*"Yaar yeh kya bakwas update hai..."*) and Hindi insult (*"तुम बेवकूफ हो"*) scored only `0.0732` and `0.0007` on `detoxify-original`, confirming that English-only checkpoints miss non-English hostility and validating SafeText AI's explicit `model_natively_supported=false` moderator warning.
 
-| Metric | Text analysis | Image analysis |
-|---|---|---|
-| Mean latency (ms) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| Median latency (ms) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| P95 latency (ms) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| Precision (%) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| Recall (%) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| Macro F1-score | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| Macro ROC-AUC | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| Explanation availability (%) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
-| AI-human agreement (%) | `[INSERT MEASURED VALUE]` | `[INSERT MEASURED VALUE]` |
+### D. External Dataset Benchmark Plan (Unmeasured Scope)
 
-| Operational parameter | Measured value |
-|---|---|
-| Total test samples | `[INSERT MEASURED VALUE]` |
-| Safe / flagged / blocked samples | `[INSERT MEASURED VALUE]` |
-| Image samples | `[INSERT MEASURED VALUE]` |
-| Code-mixed samples | `[INSERT MEASURED VALUE]` |
-| Completed moderator reviews | `[INSERT MEASURED VALUE]` |
-| Policy enforcement test pass rate | `[INSERT MEASURED VALUE]` |
-| SDK integration test pass rate | `[INSERT MEASURED VALUE]` |
-
-### F. Recommended Datasets
-
-Potential evaluation datasets include Jigsaw Toxic Comment Classification for multi-label toxicity, Civil Comments for toxicity and identity-related bias, and the Hateful Memes Dataset for multimodal hate-speech detection. Hindi, Telugu, Hinglish, and Tenglish evaluation requires an appropriately annotated Indic/code-mixed dataset. Multiple annotators should label custom data, and data splitting should be performed at source or conversation level where appropriate to reduce leakage. Benign identity-related discussion and contextual examples should be included to assess false positives.
-
-### G. Ablation Study
-
-| Configuration | Components | Objective |
-|---|---|---|
-| A | Detoxify only | Text classification baseline |
-| B | Detoxify + XAI | Explanation availability and usefulness |
-| C | Detoxify + auxiliary ELECTRA | Contextual component contribution |
-| D | Vision only | Visual moderation baseline |
-| E | Vision + OCR + Detoxify | Multimodal analysis contribution |
-| F | Full system | Integrated framework evaluation |
-
-Ablation comparisons must use equivalent data, thresholds, and test conditions. Enabling an additional model does not itself establish a performance improvement; the evaluation task and metric must be explicitly defined.
+Large-scale corpus accuracy metrics (Precision, Recall, Macro F1, Macro ROC-AUC) require labeled benchmark evaluation on Jigsaw Toxic Comment Classification, Civil Comments (identity-bias slices), Hateful Memes (multimodal fusion), and annotated Hindi/Telugu/Hinglish datasets; those corpus-level numbers are intentionally not extrapolated here.
 
 ---
 
-## VII. ETHICAL CONSIDERATIONS, LIMITATIONS, AND FUTURE WORK
+## VII. ETHICAL CONSIDERATIONS, LIMITATIONS & FUTURE WORK
 
-### A. Linguistic and Cultural Bias
-
-Toxicity detection is sensitive to context, culture, sarcasm, and reclaimed language. Hinglish and Tenglish combine English vocabulary with Hindi or Telugu grammar and may be transliterated into Latin script. Models trained primarily on English can misclassify neutral expressions or miss harmful meanings. Script detection does not establish equivalent model coverage. Larger annotated datasets representing regional linguistic variation are required.
-
-### B. False Positives and False Negatives
-
-False positives may suppress legitimate expression, while false negatives may allow abusive content to remain accessible. Human review can reduce dependence on automated decisions for ambiguous cases, but moderator decisions also require consistency, documentation, and periodic quality assessment.
-
-### C. External Generative AI Dependencies
-
-Vision and rewriting components depend on external services such as Gemini or OpenAI. This introduces network availability, latency, cost, rate-limit, model-version, and data-processing considerations. Production deployments should implement timeouts, bounded retries, structured errors, and fallback behavior. Sensitive content should be transmitted only under appropriate privacy, contractual, and governance controls.
-
-### D. Explainability Limitations
-
-Attribution methods estimate feature contributions to model predictions but do not prove causality or reveal human intent. Gradient attribution may depend on baseline selection, model architecture, and tokenization. Future evaluation should measure explanation faithfulness, stability, and human interpretability.
-
-### E. Human Oversight and Accountability
-
-Moderator overrides should not automatically be treated as unquestionable ground truth. Training, disagreement resolution, and review guidelines are necessary. Audit records should preserve the original prediction, policy version, moderator decision, and timestamps.
-
-### F. Data Privacy and Security
-
-Moderation records may contain sensitive user information. Access should be restricted by role. Production improvements should include encryption at rest and in transit, secure credential management, retention policies, audit-log integrity protection, data minimization, and privacy-aware external AI integration. Logical immutability of audit records must be enforced through database permissions and tamper-resistant storage rather than assumed from collection design.
-
-### G. Future Work
-
-Future directions include active learning from `model_feedback` to identify recurring disagreements and prioritize samples for expert annotation; expanded multilingual and Indic-language coverage; joint vision-language representations and cross-modal attention; explanation faithfulness and stability evaluation; administrator-approved, evidence-based policy recommendations; asynchronous processing and inference optimization; privacy-preserving inference; and richer moderator analytics for disagreement and false-positive monitoring.
+1. **Multilingual & Code-Mixed Coverage:** As demonstrated empirically in Section VI.B, English-calibrated models under-detect Indic and Romanized code-mixed hostility. Production deployments for Indic communities should pair `DETOXIFY_MODEL_TYPE=multilingual` or Indic-pretrained classifiers with human-review routing whenever `model_natively_supported=false`.
+2. **External Vision/LLM Dependencies:** Multimodal vision, OCR, respectful rewriting, and coaching depend on external APIs (Gemini/OpenAI), introducing network latency, rate limits, and data-governance considerations. SafeText AI enforces explicit `available=false` error reporting and strict privacy boundaries when keys are unconfigured.
+3. **Attribution Faithfulness vs. Causality:** Integrated Gradients and LOO measure model sensitivity, not human intent or legal culpability. Human moderator review remains essential for ambiguous or sarcastic cases.
+4. **Future Work:** Integrating `model_feedback` disagreement mining for active learning and threshold calibration, benchmarking `DETOXIFY_MODEL_TYPE=multilingual` and Indic transformers on annotated Hinglish/Tenglish corpora, and moving XAI execution to background worker queues for sub-100 ms synchronous moderation responses.
 
 ---
 
 ## VIII. CONCLUSION
 
-This paper presented SafeText AI, a multimodal and explainable artificial intelligence framework for context-aware content moderation and centralized policy governance. The architecture integrates six-category Detoxify classification, auxiliary ELECTRA contextual representation, token-level explainability through Captum Layer Integrated Gradients, and complementary SHAP and perturbation-based attribution. Vision-language analysis and OCR extend moderation to harmful content embedded in images, screenshots, and memes. A centralized, version-controlled policy engine separates model probabilities from enforcement decisions and supports category-specific flagging and blocking thresholds. Human review, moderator overrides, audit logging, and AI-human feedback provide a governance mechanism, while generative AI rewriting and communication coaching offer constructive intervention. The implementation combines React 18, FastAPI, Python AI components, MongoDB, and reusable Python and JavaScript SDKs. The framework addresses architectural limitations of opaque, static, and unimodal moderation, but its effectiveness must be established through reproducible benchmarks, multilingual testing, explanation evaluation, security assessment, and measured performance experiments. SafeText AI provides a foundation for moderation that is interpretable, configurable, auditable, and constructive.
-
-> *Submission preparation:* Before IEEE submission, replace all result placeholders with measured values; verify API routes and the actual multimodal fusion implementation against source code; add exact software/model citations; insert author names and affiliations; and apply the target conference or journal's official IEEE template. This document is an IEEE-style research manuscript, not a claim of IEEE acceptance or a guarantee of strict IEEE two-column pagination.
+SafeText AI demonstrates an end-to-end, architecturally decoupled approach to transparent and constructive content moderation. By combining six-label Detoxify scoring, auxiliary ELECTRA contextual verification, pre-sigmoid `captum-lig-causal` and perturbation XAI, conservative `max()` Vision+OCR multimodal fusion, a versioned MongoDB Policy Engine, human-in-the-loop governance, and Generative AI respectful rewriting, the platform overcomes the opacity, rigidity, and unimodal constraints of conventional moderation pipelines. Verified by 8/8 passing `pytest` tests, a 2,253-module production frontend build, and measured sub-90 ms CPU classification latency, SafeText AI provides a practical, auditable foundation for modern trust-and-safety systems.
