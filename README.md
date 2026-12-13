@@ -65,3 +65,7 @@ Open `http://localhost:5173`.
 ```powershell
 .\backend\.venv\Scripts\python.exe -m pytest tests -v
 ```
+
+## Research Paper
+- **IEEE-Style Manuscript (Markdown):** [docs/research_paper.md](docs/research_paper.md)
+- **IEEE Conference LaTeX Source:** [docs/research_paper.tex](docs/research_paper.tex)
