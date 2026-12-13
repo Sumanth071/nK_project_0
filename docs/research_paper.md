@@ -247,9 +247,39 @@ Three empirical observations emerge directly from these measurements:
 2. **Automatic `[UNK]` Fallback Reliability:** On Hindi Devanagari and Telugu inputs, `[UNK]` tokens triggered an immediate fallback to `captum-perturbation-occlusion`, preserving **100% explanation availability** without crashing or fabricating highlights.
 3. **Empirical Proof of Multilingual Coverage Gap:** The Hinglish insult (*"Yaar yeh kya bakwas update hai..."*) and Hindi insult (*"तुम बेवकूफ हो"*) scored only `0.0732` and `0.0007` on `detoxify-original`, confirming that English-only checkpoints miss non-English hostility and validating SafeText AI's explicit `model_natively_supported=false` moderator warning.
 
-### D. External Dataset Benchmark Plan (Unmeasured Scope)
+### D. External Dataset Benchmark & Ablation Plan (Unmeasured Scope)
 
 Large-scale corpus accuracy metrics (Precision, Recall, Macro F1, Macro ROC-AUC) require labeled benchmark evaluation on Jigsaw Toxic Comment Classification, Civil Comments (identity-bias slices), Hateful Memes (multimodal fusion), and annotated Hindi/Telugu/Hinglish datasets; those corpus-level numbers are intentionally not extrapolated here.
+
+#### Qualitative System Test Scenarios (`TC-01` to `TC-14`)
+
+| Test | Input / Action | Verified / Expected System Behavior |
+|---|---|---|
+| TC-01 | Safe praise text | Low toxicity scores and `APPROVED` under active policy |
+| TC-02 | Mildly offensive text | Category attribution and `FLAGGED` to `PENDING_REVIEW` |
+| TC-03 | Threatening text | Elevated score and policy-driven `BLOCKED` outcome |
+| TC-04 | Hindi (Devanagari) | `hi` script tagged; automatic `captum-perturbation-occlusion` fallback |
+| TC-05 | Telugu script | `te` script tagged; `model_natively_supported=false` |
+| TC-06 | Romanized Hinglish/Tenglish | Code-mixed detection and transparent coverage warning |
+| TC-07 | Harmful meme image | Vision 6-dim + OCR + Detoxify/Captum `max()` fusion |
+| TC-08 | Harmless image | Safe visual classification; `APPROVED` |
+| TC-09 | Image with offensive OCR | OCR extracted and attributed at token level |
+| TC-10 | Disabled / failed XAI | Explicit `available=false` with diagnostic reason |
+| TC-11 | Moderator override | Human decision, `audit_logs`, and `model_feedback` recorded |
+| TC-12 | Policy modification | Strict ordering ($F_i < B_i$) validated; new policy version activated |
+| TC-13 | Respectful rewrite | Structured intent-preserving rewrite or honest unavailable notice |
+| TC-14 | Unauthorized admin call | HTTP `403 Forbidden` returned for non-admin tokens |
+
+#### Planned Ablation Study Configurations
+
+| Configuration | Components | Evaluation Objective |
+|---|---|---|
+| A | Detoxify only | Multi-label text classification baseline |
+| B | Detoxify + `captum-lig-causal` | Explanation availability, faithfulness, and latency |
+| C | Detoxify + auxiliary ELECTRA | Contextual signal verification |
+| D | Vision LLM only | Visual moderation baseline |
+| E | Vision + OCR + Detoxify | Conservative `max()` multimodal fusion gain |
+| F | Full SafeText AI framework | End-to-end governance and AI-human agreement |
 
 ---
 
